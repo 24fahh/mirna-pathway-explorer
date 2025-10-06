@@ -1,0 +1,10 @@
+# postgres
+# ------------------------------------------------------------------------------
+
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=mirpathdb2
+POSTGRES_USER=vIbXBjGvzsrTwIRtPOawowAHNcJLVCDC
+POSTGRES_PASSWORD=jGERrRBYdy4wmE7vS3ewzgRoEnWHCoNnc1zsCDT0IzQb7UFa5TPPAVxbJD4kkiD1
+POSTGRES_DATABASE=mirpathdb2
+POSTGRES_ROOT_PASSWORD=kiR6PQkQwW3ED4TODlISwEt2qw9w5PfxwpMK2C53bwceZbdiSX3mTX9PtEGcY4Dr

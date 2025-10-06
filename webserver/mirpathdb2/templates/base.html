@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+
+        <title>mirpathdb2</title>
+
+        {% block css %}
+            <!-- Load css files needed by every page here -->
+        {% endblock %}
+
+        {% block javascript %}
+            <!-- Load js files needed by every page here -->
+        {% endblock javascript %}
+    </head>
+
+    <body>
+        <!-- You can write your navbar here -->
+        <main>
+            {% block content %}
+                <!-- Child templates will insert their content here -->
+            {% endblock %}
+        </main>
+        <!-- You can write your footer here -->
+    </body>
+    {% block scripts %}
+        <!-- Child templates will insert their scripts here -->
+    {% endblock %}
+
+
+</html>
+

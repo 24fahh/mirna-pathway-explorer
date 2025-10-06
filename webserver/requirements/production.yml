@@ -1,0 +1,4 @@
+dependencies:
+  - conda-forge::gunicorn=23.0.0  # https://github.com/benoitc/gunicorn
+
+# Here you can add custom requirements which are not present in local deployment
