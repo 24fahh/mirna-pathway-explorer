@@ -60,7 +60,7 @@ DJANGO_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.admin',
-    'mirpathdb2'
+    'mirpathdb2','homepage',
 ]
 THIRD_PARTY_APPS = [
     # Third-party apps go here

@@ -35,6 +35,7 @@ CACHES = {
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#templates
 TEMPLATES[0]['OPTIONS']['debug'] = DEBUG  # noqa F405
+TEMPLATES[0]['DIRS'] = ["templates"]  # noqa F405
 
 # EMAIL
 # ------------------------------------------------------------------------------
