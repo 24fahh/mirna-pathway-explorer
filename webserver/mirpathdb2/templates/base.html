@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+{% load static %}
 <html>
     <head>
-        <meta charset="UTF-8">
-
+        <meta charset="UTF-8" />
         <title>mirpathdb2</title>
+        <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+        <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 
         {% block css %}
             <!-- Load css files needed by every page here -->
@@ -16,9 +18,10 @@
 
     <body>
         <!-- You can write your navbar here -->
-        {% include sidebar.html %}
+        {% include 'sidebar.html' %}
         <main>
             {% block content %}
+                {%include 'index.html'%}
                 <!-- Child templates will insert their content here -->
             {% endblock %}
         </main>
