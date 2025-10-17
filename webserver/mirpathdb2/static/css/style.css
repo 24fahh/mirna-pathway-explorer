@@ -75,6 +75,123 @@ a {
     color: #0d6efd;
     text-decoration: underline;
 }
+/* === Layout fix: keep content from going under the fixed sidebar === */
+:root {
+  --sidebar-w: 250px;   /* keep in sync with .sidebar width */
+}
+
+/* Push page content to the right of the fixed sidebar */
+body {
+  padding-left: var(--sidebar-w);
+  background-color: var(--bs-body-bg);
+}
+
+/* Optional content container spacing */
+.content {
+  padding: 22px clamp(16px, 3vw, 32px);
+}
+
+/* Small screens: collapse the sidebar so content can use full width */
+@media (max-width: 960px) {
+  body { padding-left: 0; }
+
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 180ms ease;
+  }
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+}
+
+/* Wrapper adds border, radius, and scroll when needed */
+.table-wrap {
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+/* Beautiful, readable data table */
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.data-table thead th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;        /* light header */
+  color: #111827;
+  text-align: left;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+table.data-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+table.data-table tbody tr:nth-child(even) {
+  background: #fafafa;        /* zebra striping */
+}
+
+table.data-table tbody tr:hover {
+  background: #f9fafb;        /* subtle hover */
+}
+
+/* Optional: compact numeric columns */
+table.data-table td.num, table.data-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Optional: status badge */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+/* Optional: table toolbar (search, buttons) */
+.table-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.table-toolbar .search {
+  width: min(360px, 100%);
+}
+.table-toolbar input[type="search"] {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  outline: none;
+}
+.table-toolbar input[type="search"]:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96,165,250,0.25);
+}
+.main, .content { margin-left: var(--sidebar-w);padding: 22px clamp(16px, 3vw, 32px); }
+
+@media (max-width: 960px) {
+  .content { margin-left: 0; }
+  .sidebar { transform: translateX(-100%); transition: transform 180ms ease; }
+  .sidebar.is-open { transform: translateX(0); }
+}
 :root {
     --bs-blue: #0d6efd;
     --bs-indigo: #6610f2;

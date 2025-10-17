@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+        {% block css %}
+            <!-- Load css files needed by every page here -->
+        {% endblock %}
+
+        {% block javascript %}
+            <!-- Load js files needed by every page here -->
+        {% endblock javascript %}
+</head>
+<body>
+    {%include 'sidebar.html'%}
+    <main class="content" style="display:flex; justify-content:right; align-items:right;  margin-left: var(--sidebar-w);padding: 50px clamp(16px, 3vw, 32px);">
+    {% block content %}
+    {%include 'content_database.html'%}
+    {% endblock %}
+    </main>
+</body>
+</html>

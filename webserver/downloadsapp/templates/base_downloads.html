@@ -7,11 +7,20 @@
     <title>Downloads</title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}" />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+        {% block css %}
+            <!-- Load css files needed by every page here -->
+        {% endblock %}
+
+        {% block javascript %}
+            <!-- Load js files needed by every page here -->
+        {% endblock javascript %}
 </head>
 <body>
     {% include 'sidebar.html' %}
+    <main class="content">
     {%block content %}
     {% include 'content_downloads.html' %}
     {% endblock %}
+    </main>
 </body>
 </html>

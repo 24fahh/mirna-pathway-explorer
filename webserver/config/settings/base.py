@@ -2,7 +2,7 @@
 Base settings to build other settings files upon.
 """
 
-import environ
+import environ , os
 
 ROOT_DIR = (
     environ.Path(__file__) - 3
@@ -40,7 +40,9 @@ USE_TZ = True
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
 DATABASES = {
-    "default": env.db("DATABASE_URL"),
+    "default": env.db(
+        "DATABASE_URL",
+    )
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 DATABASES["default"]["ENGINE"] = "django.db.backends.postgresql"
@@ -64,7 +66,7 @@ DJANGO_APPS = [
     "django.contrib.admin",
     "mirpathdb2",
     "homepage",
-    "downloadsapp",
+    "downloadsapp","database",
 ]
 THIRD_PARTY_APPS = [
     # Third-party apps go here

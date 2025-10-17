@@ -2,8 +2,10 @@
 <aside class="sidebar">
   <!--<img src="{% static '#' %}" alt="logo" id="main_logo" style="max-width:160px;display:block;margin-bottom:12px;">-->
   
-<h2 style="width:180px;height:60px;color:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;">
-  miRPathDB2
+<h2>
+  <a style="width:180px;height:60px;color:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;" href="{% url 'mirpathdb2:homepage' %}"class="nav-link">
+    miRPathDB2
+  </a>
 </h2>
 
 
@@ -11,7 +13,7 @@
     <ul style="list-style:none;padding:0;margin:0;">
       <li style="margin:8px 0;"><a href="{% url 'mirpathdb2:homepage' %}" class="nav-link">🏠 Home</a></li>
       <li style="margin:8px 0;"><a href="{% url 'mirpathdb2:downloads' %}" class="nav-link">⬇️ Download</a></li>
-      <li style="margin:8px 0;"><a href="#" class="nav-link">🏷️ Database</a></li>
+      <li style="margin:8px 0;"><a href="{%url 'mirpathdb2:mirna_list'%}" class="nav-link">🏷️ Database</a></li>
       <!--
       <li style="margin:8px 0;"><a href="#" class="nav-link">🔭 Overview</a></li>
       <li style="margin:8px 0;"><a href="#" class="nav-link">🧱 Pangenome</a></li>
