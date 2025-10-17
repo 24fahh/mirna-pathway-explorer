@@ -64,7 +64,7 @@ DJANGO_APPS = [
     "django.contrib.admin",
     "mirpathdb2",
     "homepage",
-    "download",
+    "downloadsapp",
 ]
 THIRD_PARTY_APPS = [
     # Third-party apps go here
