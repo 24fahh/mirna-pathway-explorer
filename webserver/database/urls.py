@@ -1,6 +1,9 @@
 from django.urls import path
 from . import views
 
+app_name = "database"
+
 urlpatterns = [
-    path("mirna/", views.mirna_list, name="mirna_list"),
+    path("mirna/", views.mirna_page, name="mirna_page"),
+    path("api/mirna/", views.mirna_api, name="mirna_api"),
 ]

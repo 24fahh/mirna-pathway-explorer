@@ -1,0 +1,77 @@
+
+{% extends "base_database.html" %}
+
+{% block content %}
+  <h1>miRNA Table</h1>
+
+  <div class="filters" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+    <input name="name" id="f_name" placeholder="Name contains…" />
+    <input name="organism" id="f_organism" placeholder="organism contains…" />
+    <input name="category" id="f_category" placeholder="Category contains…" />
+    <input name="min_size" id="f_min_size" type="number" step="0.01" placeholder="Min MB" />
+    <input name="max_size" id="f_max_size" type="number" step="0.01" placeholder="Max MB" />
+    <input name="created_at" id="f_created_at" type="date" />
+    <button id="btn_apply" type="button">Apply</button>
+    <button id="btn_reset" type="button">Reset</button>
+  </div>
+
+  <table id="mirna_table" class="display" style="width:100%">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>organism</th>
+        <th>Category</th>
+        <th>Size (MB)</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+  </table>
+{% endblock %}
+
+{% block javascript %}
+  {{ block.super }}
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  function attachFilters(d) {
+    d.name       = document.getElementById('f_name').value.trim();
+    d.organism   = document.getElementById('f_organism').value.trim();
+    d.category   = document.getElementById('f_category').value.trim();
+    d.min_size   = document.getElementById('f_min_size').value;
+    d.max_size   = document.getElementById('f_max_size').value;
+    d.created_at = document.getElementById('f_created_at').value;
+  }
+
+  const dt = new DataTable('#mirna_table', {
+    processing: true,
+    serverSide: true,
+    ajax: {
+      url: "{% url 'database:mirna_api' %}",
+      type: "GET",
+      data: d => attachFilters(d)
+    },
+    columns: [
+      { data: 'name' },
+      { data: 'organism' },
+      { data: 'category' },
+      { data: 'size' },
+      { data: 'created_at' }
+    ],
+    pageLength: 20
+  });
+
+  const btnApply = document.getElementById('btn_apply');
+  const btnReset = document.getElementById('btn_reset');
+
+  if (btnApply) btnApply.addEventListener('click', () => dt.ajax.reload());
+  if (btnReset) btnReset.addEventListener('click', () => {
+    ['f_name','f_organism','f_category','f_min_size','f_max_size','f_created_at']
+      .forEach(id => document.getElementById(id).value = '');
+    dt.ajax.reload();
+  });
+});
+</script>
+{% endblock %}

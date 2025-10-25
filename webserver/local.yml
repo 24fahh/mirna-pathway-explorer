@@ -24,6 +24,10 @@ services:
     ports:
       - "8000:8000"
     command: /start
+    
+
+    environment:
+      - DATA_DIR=/app/data  #pass to django
 
 
   postgres:
@@ -36,6 +40,8 @@ services:
       - local_postgres_data_backups:/backups
     env_file:
       - ./.envs/.local/.postgres
+    ports:
+      - "5432:5432"
   redis:
     build:
       context: .

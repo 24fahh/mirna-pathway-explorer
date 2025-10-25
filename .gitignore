@@ -321,3 +321,6 @@ tags
 mirpathdb2/media/
 
 .pytest_cache/
+
+### the data folder
+data/   

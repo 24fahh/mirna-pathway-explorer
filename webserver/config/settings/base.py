@@ -3,6 +3,7 @@ Base settings to build other settings files upon.
 """
 
 import environ , os
+from pathlib import Path
 
 ROOT_DIR = (
     environ.Path(__file__) - 3
@@ -195,3 +196,15 @@ CELERY_RESULT_SERIALIZER = "json"
 # ------------------------------------------------------------------------------
 EMAIL_HOST = "172.30.0.1"
 DATA_ROOT = str(APPS_DIR("data"))
+
+
+
+# already defined in cookiecutter projects usually:
+BASE_DIR = (
+    Path(__file__).resolve().parents[3] if "__file__" in globals() else Path.cwd()
+)
+
+DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data")).resolve()
+MIRNA_DEFAULT_CSV = (
+    DATA_DIR / "mirna.csv"
+)  # optional default; can be overridden via CLI

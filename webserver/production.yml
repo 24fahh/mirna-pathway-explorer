@@ -35,6 +35,10 @@ services:
           cpus: '4.0'
           memory: 8G
     command: /start
+    volumes:
+      - /data/tissueatlas:/app/data  #  as they requested
+    environment:
+      - DATA_DIR=/app/data  # pass to django
 
 
   postgres:

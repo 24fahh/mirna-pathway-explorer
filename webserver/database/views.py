@@ -1,67 +1,130 @@
+# views.py
+from django.http import JsonResponse
 from django.shortcuts import render
-from django.core.paginator import Paginator
+from django.db.models import Q
 from django.utils.dateparse import parse_date
 from .models import mirna
 
-ALLOWED_SORTS = {"name", "size", "category", "organism", "created_at"}
+ALLOWED_SORTS = {"name", "organism", "category", "size", "created_at"}
+TABLE_COLUMNS = ["name", "organism", "category", "size", "created_at"]
 
 
-def mirna_list(request):
+def mirna_page(request):
+    headers = [
+        ["name", "Name"],
+        ["organism", "organism"],
+        ["category", "Category"],
+        ["size", "size"],
+        ["created_at", "Created"],
+    ]
+    return render(request, "mirna_page.html", {"headers": headers})
+
+
+def _base_filtered_queryset(request):
     q = mirna.objects.all()
 
-    # Filters
-    name = request.GET.get("name", "")
-    size = request.GET.get("size", "")
-    category = request.GET.get("category", "")
-    organism = request.GET.get("organism", "")
-    created_at = request.GET.get("created_at", "")
+    # Column filters (optional custom filters from your UI)
+    name = request.GET.get("name") or ""
+    organism = request.GET.get("organism") or ""
+    category = request.GET.get("category") or ""
+    min_size = request.GET.get("min_size")
+    max_size = request.GET.get("max_size")
+    created_at = request.GET.get("created_at") or ""
 
     if name:
         q = q.filter(name__icontains=name)
-    if size:
-        q = q.filter(size=size)
-    if category:
-        q = q.filter(category__icontains=category)
     if organism:
         q = q.filter(organism__icontains=organism)
+    if category:
+        q = q.filter(category__icontains=category)
+    if min_size:
+        try:
+            q = q.filter(size_mb__gte=float(min_size))
+        except ValueError:
+            pass
+    if max_size:
+        try:
+            q = q.filter(size_mb__lte=float(max_size))
+        except ValueError:
+            pass
     if created_at:
         d = parse_date(created_at)
         if d:
             q = q.filter(created_at__date=d)
 
-    # Sorting
-    sort = request.GET.get("sort", "created_at")
-    order = request.GET.get("order", "desc")
+    # Global search (DataTables search box)
+    s = (request.GET.get("search[value]") or "").strip()
+    if s:
+        q = q.filter(
+            Q(name__icontains=s) | Q(species__icontains=s) | Q(category__icontains=s)
+        )
 
-    if sort not in ALLOWED_SORTS:
-        sort = "created_at"
+    return q
 
-    if order == "desc":
-        sort = "-" + sort
 
-    q = q.order_by(sort)
+def _parse_ordering_from_datatables(request):
+    sort_field = "created_at"
+    sort_dir = "desc"
 
-    # Pagination
-    paginator = Paginator(q, 20)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    col_idx = request.GET.get("order[0][column]")
+    dir_ = request.GET.get("order[0][dir]")
 
-    # Prepare headers (this is where your `.split()` idea belongs)
-    header_string = (
-        "name:Name,organism:Organism,category:Category,size:Size,created_at:Created"
-    )
-    headers = [h.split(":") for h in header_string.split(",")]
+    if col_idx and col_idx.isdigit():
+        idx = int(col_idx)
+        if 0 <= idx < len(TABLE_COLUMNS):
+            candidate = TABLE_COLUMNS[idx]
+            if candidate in ALLOWED_SORTS:
+                sort_field = candidate
 
-    # Example result:
-    # headers = [["name", "Name"], ["organism", "Organism"], ...]
+    if dir_ in ("asc", "desc"):
+        sort_dir = dir_
 
-    return render(
-        request,
-        "base_database.html",
+    return f"-{sort_field}" if sort_dir == "desc" else sort_field
+
+
+def mirna_api(request):
+    # DataTables control params
+    try:
+        draw = int(request.GET.get("draw", "1"))
+    except ValueError:
+        draw = 1
+    try:
+        start = int(request.GET.get("start", "0"))
+    except ValueError:
+        start = 0
+    try:
+        length = int(request.GET.get("length", "20"))
+    except ValueError:
+        length = 20
+
+    if length < 1:
+        length = 1
+    if length > 200:
+        length = 200  # safety cap
+
+    records_total = mirna.objects.count()
+
+    q = _base_filtered_queryset(request)
+    records_filtered = q.count()
+
+    ordering = _parse_ordering_from_datatables(request)
+    q = q.order_by(ordering)
+
+    end = start + length
+    rows_qs = q.values(*TABLE_COLUMNS)[start:end]
+
+    data = []
+    for obj in rows_qs:
+        item = dict(obj)
+        ca = item.get("created_at")
+        item["created_at"] = ca.isoformat() if ca else ""
+        data.append(item)
+
+    return JsonResponse(
         {
-            "page_obj": page_obj,
-            "headers": headers,  # pass split headers to template
-            "params": request.GET,
-            "current_sort": request.GET.get("sort", "created_at"),
-            "current_order": request.GET.get("order", "desc"),
-        },
+            "draw": draw,
+            "recordsTotal": records_total,
+            "recordsFiltered": records_filtered,
+            "data": data,
+        }
     )
