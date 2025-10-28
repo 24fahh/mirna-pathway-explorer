@@ -1,68 +1,27 @@
 # views.py
 from django.http import JsonResponse
 from django.shortcuts import render
-from django.db.models import Q
-from django.utils.dateparse import parse_date
 from .models import mirna
 
-ALLOWED_SORTS = {"name", "organism", "category", "size", "created_at"}
+# Columns we expose to the table (must match your model field names)
 TABLE_COLUMNS = ["name", "organism", "category", "size", "created_at"]
+ALLOWED_SORTS = set(TABLE_COLUMNS)
 
 
 def mirna_page(request):
+    # If you don't use headers in the template, you can delete this view body
     headers = [
         ["name", "Name"],
-        ["organism", "organism"],
+        ["organism", "Organism"],
         ["category", "Category"],
-        ["size", "size"],
+        ["size", "Size (MB)"],
         ["created_at", "Created"],
     ]
     return render(request, "mirna_page.html", {"headers": headers})
 
 
-def _base_filtered_queryset(request):
-    q = mirna.objects.all()
-
-    # Column filters (optional custom filters from your UI)
-    name = request.GET.get("name") or ""
-    organism = request.GET.get("organism") or ""
-    category = request.GET.get("category") or ""
-    min_size = request.GET.get("min_size")
-    max_size = request.GET.get("max_size")
-    created_at = request.GET.get("created_at") or ""
-
-    if name:
-        q = q.filter(name__icontains=name)
-    if organism:
-        q = q.filter(organism__icontains=organism)
-    if category:
-        q = q.filter(category__icontains=category)
-    if min_size:
-        try:
-            q = q.filter(size_mb__gte=float(min_size))
-        except ValueError:
-            pass
-    if max_size:
-        try:
-            q = q.filter(size_mb__lte=float(max_size))
-        except ValueError:
-            pass
-    if created_at:
-        d = parse_date(created_at)
-        if d:
-            q = q.filter(created_at__date=d)
-
-    # Global search (DataTables search box)
-    s = (request.GET.get("search[value]") or "").strip()
-    if s:
-        q = q.filter(
-            Q(name__icontains=s) | Q(species__icontains=s) | Q(category__icontains=s)
-        )
-
-    return q
-
-
 def _parse_ordering_from_datatables(request):
+    """Map DT's order[0][column]/dir to a safe Django order_by field."""
     sort_field = "created_at"
     sort_dir = "desc"
 
@@ -84,40 +43,39 @@ def _parse_ordering_from_datatables(request):
 
 def mirna_api(request):
     # DataTables control params
-    try:
-        draw = int(request.GET.get("draw", "1"))
-    except ValueError:
-        draw = 1
-    try:
-        start = int(request.GET.get("start", "0"))
-    except ValueError:
-        start = 0
-    try:
-        length = int(request.GET.get("length", "20"))
-    except ValueError:
-        length = 20
+    def _int(qs_key, default):
+        try:
+            return int(request.GET.get(qs_key, str(default)))
+        except (TypeError, ValueError):
+            return default
 
-    if length < 1:
-        length = 1
-    if length > 200:
-        length = 200  # safety cap
+    draw = _int("draw", 1)
+    start = _int("start", 0)
+    length = _int("length", 20)
+    length = max(1, min(200, length))  # safety cap
 
-    records_total = mirna.objects.count()
+    qs = mirna.objects.all()
+    records_total = qs.count()
 
-    q = _base_filtered_queryset(request)
-    records_filtered = q.count()
+    # --- Global search (DataTables built-in box) ---
+    # Only apply to "name"
+    term = (request.GET.get("search[value]") or "").strip()
+    if term:
+        qs = qs.filter(name__icontains=term)
 
+    records_filtered = qs.count()
+
+    # Ordering & paging
     ordering = _parse_ordering_from_datatables(request)
-    q = q.order_by(ordering)
+    qs = qs.order_by(ordering)
+    rows = qs.values(*TABLE_COLUMNS)[start : start + length]
 
-    end = start + length
-    rows_qs = q.values(*TABLE_COLUMNS)[start:end]
-
+    # Serialize rows (format created_at)
     data = []
-    for obj in rows_qs:
+    for obj in rows:
         item = dict(obj)
         ca = item.get("created_at")
-        item["created_at"] = ca.isoformat() if ca else ""
+        item["created_at"] = ca.isoformat() if hasattr(ca, "isoformat") else (ca or "")
         data.append(item)
 
     return JsonResponse(
@@ -128,3 +86,99 @@ def mirna_api(request):
             "data": data,
         }
     )
+
+
+### export view :
+# --- add imports ---
+import csv
+from io import BytesIO, StringIO
+from django.http import HttpResponse
+from openpyxl import Workbook  # pip install openpyxl
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+)  # pip install reportlab
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+
+# Keep your TABLE_COLUMNS and _parse_ordering_from_datatables
+
+
+def _filtered_ordered_queryset(request):
+    qs = mirna.objects.all()
+    term = (request.GET.get("search[value]") or "").strip()
+    if term:
+        qs = qs.filter(name__icontains=term)
+    ordering = _parse_ordering_from_datatables(request)
+    return qs.order_by(ordering)
+
+
+def mirna_export(request, fmt: str):
+    qs = _filtered_ordered_queryset(request)
+    rows = list(qs.values_list(*TABLE_COLUMNS))
+    headers = ["Name", "Organism", "Category", "Size (MB)", "Created"]
+
+    if fmt == "csv":
+        sio = StringIO()
+        w = csv.writer(sio)
+        w.writerow(headers)
+        for r in rows:
+            w.writerow(r)
+        resp = HttpResponse(sio.getvalue(), content_type="text/csv")
+        resp["Content-Disposition"] = 'attachment; filename="mirna.csv"'
+        return resp
+
+    if fmt in ("xlsx", "excel"):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(headers)
+        for r in rows:
+            ws.append(list(r))
+        bio = BytesIO()
+        wb.save(bio)
+        resp = HttpResponse(
+            bio.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        resp["Content-Disposition"] = 'attachment; filename="mirna.xlsx"'
+        return resp
+
+    if fmt == "pdf":
+        bio = BytesIO()
+        doc = SimpleDocTemplate(
+            bio,
+            pagesize=A4,
+            leftMargin=24,
+            rightMargin=24,
+            topMargin=24,
+            bottomMargin=24,
+        )
+        data = [headers] + [list(r) for r in rows]
+        tbl = Table(data, repeatRows=1)
+        tbl.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6eaf2")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#0c1420")),
+                    ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#c8d0e0")),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#f8f9fb")],
+                    ),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        doc.build([tbl])
+        resp = HttpResponse(bio.getvalue(), content_type="application/pdf")
+        resp["Content-Disposition"] = 'attachment; filename="mirna.pdf"'
+        return resp
+
+    return HttpResponse("Unsupported format", status=400)

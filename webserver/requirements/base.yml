@@ -12,3 +12,5 @@ dependencies:
     - flower==2.0.1  # https://github.com/mher/flower
 
 # Your custom requirements go here
+    - openpyxl>=3.1
+    - reportlab>=4.0

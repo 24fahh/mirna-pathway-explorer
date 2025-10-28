@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-{% load static %}
+<!--{% load static %}-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Database</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <!--<link rel="stylesheet" href="{% static 'css/style.css' %}" />-->
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 
   {% block css %}{% endblock %}
@@ -14,8 +14,11 @@
 </head>
 <body>
   {% include 'sidebar.html' %}
-  <main class="content" style="display:flex; justify-content:right; align-items:right; margin-left: var(--sidebar-w); padding: 50px clamp(16px, 3vw, 32px);">
+  <main   >
     {% block content %}{% endblock %}
   </main>
 </body>
 </html>
+
+
+<!-- style="display:flex; justify-content:right; align-items:right; margin-left: var(--sidebar-w); padding: 50px clamp(16px, 3vw, 32px);"-->

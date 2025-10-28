@@ -1,0 +1,187 @@
+/* ====== COLOR VARIABLES ====== */
+:root {
+  --bg: #0b0f14;
+  --card: #0f1520;
+  --muted: #96a0b5;
+  --text: #e7ecf3;
+  --ring: #6aa6ff;
+  --border: #1c2430;
+  --accent: #1d7bff;
+  --accent-ink: #f7fbff;
+  --row-hover: rgba(109,158,255,0.08);
+  --shadow: 0 8px 24px rgba(0,0,0,0.35);
+  --radius: 12px;
+  --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Bebas Neue", Arial, sans-serif;
+}
+
+/* Light mode */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f7f9fc;
+    --card: #ffffff;
+    --muted: #627089;
+    --text: #0c1420;
+    --ring: #3b7cff;
+    --border: #e6eaf2;
+    --accent: #155eef;
+    --accent-ink: #ffffff;
+    --row-hover: rgba(21,94,239,0.06);
+    --shadow: 0 8px 20px rgba(10,22,50,0.1);
+  }
+}
+
+/* ====== BASE LAYOUT ====== */
+body {
+  background: linear-gradient(180deg, var(--bg), color-mix(in oklab, var(--bg), #111 8%) 100%);
+  color: var(--text);
+  font-family: var(--font);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Prevent content from going under the sidebar */
+main.content {
+  margin-left: var(--sidebar-w, 250px); /* adjust if your sidebar width differs */
+  padding: 40px clamp(16px, 3vw, 32px);
+  box-sizing: border-box;
+  max-width: 1300px;
+}
+
+/* ====== PAGE TITLE ====== */
+.page-title {
+  font-family: "Bebas Neue", var(--font);
+  letter-spacing: 0.6px;
+  font-size: clamp(28px, 4vw, 40px);
+  margin: 12px 5px 18px;
+}
+
+/* ====== TABLE CONTAINER ====== */
+.table-card {
+  margin-top: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+/* ====== TABLE STYLING ====== */
+#mirna_table {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-collapse: collapse;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+#mirna_table th,
+#mirna_table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+#mirna_table tbody tr:hover td {
+  background-color: var(--row-hover);
+}
+
+/* ====== DATATABLES BUILT-IN STYLES ====== */
+.dataTables_wrapper .dataTables_filter {
+  margin-bottom: 16px;
+}
+
+.dataTables_wrapper .dataTables_filter label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+  border-radius: 999px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  margin-left: 8px;
+}
+
+.dataTables_wrapper .dataTables_length select,
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  background: var(--card);
+  color: var(--text) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 0 4px;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: transparent;
+}
+
+.dataTables_wrapper .dataTables_info {
+  color: var(--muted);
+}
+
+/* ====== SCROLL FIX ====== */
+table.dataTable {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* Wrap the ENTIRE DataTable (length, search, table, footer) in a card */
+.table-card { padding: 0; border: none; background: transparent; box-shadow: none; }
+
+.table-card .dataTables_wrapper {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;        /* ← visible left/right padding */
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+/* Put a border around the table itself too */
+.table-card .dataTables_wrapper table.dataTable {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+
+/* Spacing for the top controls inside the card */
+.table-card .dataTables_length,
+.table-card .dataTables_filter {
+  margin-bottom: 12px;
+}
+
+/* Cells and hover */
+.table-card table.dataTable th,
+.table-card table.dataTable td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.table-card table.dataTable tbody tr:hover td {
+  background: var(--row-hover);
+}
+
+/* Sticky header (optional) */
+.table-card table.dataTable thead th {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card), #fff 4%), var(--card));
+  z-index: 1;
+}
+
+.export-bar{
+  display:flex; gap:8px; justify-content:flex-end; margin-bottom:12px;
+}
+.export-btn{
+  text-decoration:none; display:inline-block;
+  padding:8px 12px; border:1px solid var(--border);
+  border-radius:8px; background:var(--card); color:var(--text);
+}
+.export-btn:hover{ filter:brightness(1.06); }
