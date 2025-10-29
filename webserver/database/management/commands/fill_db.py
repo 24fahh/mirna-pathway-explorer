@@ -12,69 +12,88 @@ BATCH_SIZE = 5000
 
 def load_df_csv(path: Path):
     """
-    Returns an iterator of dict rows. Uses pandas if available, otherwise csv module.
+    Reads a CSV file and yields dicts for bulk insertion.
+    Expects column headers matching model fields.
     """
     try:
-        import pandas as pd  # optional
+        import pandas as pd
 
         df = pd.read_csv(path)
-        # normalize expected columns
         rename = {
-            "species": "organism",
-            "size": "size",
-            "Size(MB)": "size",
+            "miRNA": "mirna",
+            "Predicted Intersection": "predicted_intersection",
+            "Predicted Union": "predicted_union",
+            "Weak Experimental Evidence": "weak_experimental_evidence",
+            "Strong Experimental Evidence": "strong_experimental_evidence",
+            "Any Experimental Evidence": "any_experimental_evidence",
         }
         df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
-        # pick safe subset if present
         usecols = [
-            c for c in ["name", "species", "category", "size"] if c in df.columns
+            c
+            for c in [
+                "mirna",
+                "predicted_intersection",
+                "predicted_union",
+                "weak_experimental_evidence",
+                "strong_experimental_evidence",
+                "any_experimental_evidence",
+            ]
+            if c in df.columns
         ]
-        for _, row in df[usecols].fillna("").iterrows():
+        for _, row in df[usecols].fillna(0).iterrows():
             yield {
-                "name": str(row.get("name", "")),
-                "organism": str(row.get("organism", "")),
-                "category": str(row.get("category", "")),
-                "size": float(row.get("size", 0) or 0),
-                "created_at": timezone.now(),
+                "mirna": str(row.get("mirna", "")),
+                "predicted_intersection": int(row.get("predicted_intersection", 0)),
+                "predicted_union": int(row.get("predicted_union", 0)),
+                "weak_experimental_evidence": int(
+                    row.get("weak_experimental_evidence", 0)
+                ),
+                "strong_experimental_evidence": int(
+                    row.get("strong_experimental_evidence", 0)
+                ),
+                "any_experimental_evidence": int(
+                    row.get("any_experimental_evidence", 0)
+                ),
             }
     except Exception:
-        # fallback to csv module for very large files / minimal deps
         with path.open("r", encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
             for r in reader:
                 yield {
-                    "name": r.get("name", ""),
-                    "organism": r.get("organism", "") or r.get("species", ""),
-                    "category": r.get("category", ""),
-                    "size": float((r.get("size") or r.get("size") or 0) or 0),
-                    "created_at": timezone.now(),
+                    "mirna": r.get("mirna", "") or r.get("miRNA", ""),
+                    "predicted_intersection": int(r.get("predicted_intersection") or 0),
+                    "predicted_union": int(r.get("predicted_union") or 0),
+                    "weak_experimental_evidence": int(
+                        r.get("weak_experimental_evidence") or 0
+                    ),
+                    "strong_experimental_evidence": int(
+                        r.get("strong_experimental_evidence") or 0
+                    ),
+                    "any_experimental_evidence": int(
+                        r.get("any_experimental_evidence") or 0
+                    ),
                 }
 
 
 def iter_fake_rows(n: int):
-    try:
-        from faker import Faker
-    except ImportError:
-        Faker = None
-    fake = Faker() if "Faker" in globals() else None
-    cats = ["oncogene", "tumor_suppressor", "housekeeping"]
-    organism = ["Homo sapiens", "Mus musculus", "Rattus norvegicus"]
+    """
+    Generates N fake rows with random numeric data for testing.
+    """
+    from random import randint
 
-    from random import choice, random
-
-    now = timezone.now()
     for i in range(n):
         yield {
-            "name": f"miR-{i:05d}",
-            "organism": choice(organism) if not fake else fake.random_element(organism),
-            "category": choice(cats) if not fake else fake.random_element(cats),
-            "size": round(0.1 + 5.0 * random(), 4),
-            "created_at": now,
+            "mirna": f"miR-{i:05d}",
+            "predicted_intersection": randint(0, 1000),
+            "predicted_union": randint(0, 1000),
+            "weak_experimental_evidence": randint(0, 1000),
+            "strong_experimental_evidence": randint(0, 1000),
+            "any_experimental_evidence": randint(0, 1000),
         }
 
 
 class Command(BaseCommand):
-    help = "Fill the database with miRNA rows from CSV or generate fake rows."
+    help = "Fill the database with mirna rows from CSV or generate fake rows."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -110,7 +129,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("Done generating fake rows."))
             return
 
-        # CSV mode
         path = Path(csv_path) if csv_path else MIRNA_DEFAULT_CSV
         if not path.exists():
             raise CommandError(f"CSV not found: {path}")
@@ -134,17 +152,3 @@ class Command(BaseCommand):
                 mirna.objects.bulk_create(batch, batch_size=BATCH_SIZE)
                 total += len(batch)
         self.stdout.write(self.style.SUCCESS(f"Total inserted: {total:,}"))
-
-
-"""
-# make migrations & migrate
-docker-compose -f webserver/local.yml run --rm django python manage.py makemigrations
-docker-compose -f webserver/local.yml run --rm django python manage.py migrate --run-syncdb
-
-# Option A: generate fake rows (e.g., 10k)
-docker-compose -f webserver/local.yml run --rm django python manage.py fill_db --fake 10000 --truncate
-
-# Option B: import CSV (place file at webserver/data/mirna.csv)
-docker-compose -f webserver/local.yml run --rm django python manage.py fill_db --csv /app/data/mirna.csv --truncate
-
-"""

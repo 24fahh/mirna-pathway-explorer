@@ -4,6 +4,13 @@ from .models import mirna
 
 @admin.register(mirna)
 class MirnaAdmin(admin.ModelAdmin):
-    list_display = ("name", "organism", "category", "size", "created_at")
-    search_fields = ("name", "organism", "category")
-    list_filter = ("organism", "category")
+    list_display = (
+        "mirna",
+        "predicted_intersection",
+        "predicted_union",
+        "weak_experimental_evidence",
+        "strong_experimental_evidence",
+        "any_experimental_evidence",
+    )
+    search_field = ("mirna",)
+

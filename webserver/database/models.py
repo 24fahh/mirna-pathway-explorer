@@ -4,20 +4,22 @@ from django.db import models
 
 
 class mirna(models.Model):
-    name = models.CharField(max_length=255, db_index=True)
-    organism = models.CharField(max_length=255, db_index=True)  # aka organism
-    category = models.CharField(max_length=255)
-    size = models.FloatField(default=0,max_length=255, db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    mirna = models.CharField(max_length=255, db_index=True)
+    predicted_intersection = models.IntegerField(default=0, db_index=True)
+    predicted_union = models.IntegerField(default=0, db_index=True)
+    weak_experimental_evidence = models.IntegerField(default=0, db_index=True)
+    strong_experimental_evidence = models.IntegerField(default=0, db_index=True)
+    any_experimental_evidence = models.IntegerField(default=0, db_index=True)
     def __str__(self):
-        return self.name
+        return self.mirna
 
 
 class Meta:
     indexes = [
-        models.Index(fields=["name"]),
-        models.Index(fields=["organism"]),
-        models.Index(fields=["category"]),
-        models.Index(fields=["created_at"]),
-        models.Index(fields=["size"]),
+        models.Index(fields=["mirna"]),
+        models.Index(fields=["predicted_intersection"]),
+        models.Index(fields=["predicted_union"]),
+        models.Index(fields=["weak_experimental_evidence"]),
+        models.Index(fields=["strong_experimental_evidence"]),
+        models.Index(fields=["any_experimental_evidence"]),
     ]

@@ -18,11 +18,12 @@
     <table id="mirna_table" class="display nice-dt"  >
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Organism</th>
-          <th>Category</th>
-          <th>Size (MB)</th>
-          <th>Created</th>
+          <th>mirna</th>
+          <th>Significant pathways (predicted - intersection)</th>
+          <th>Significant pathways (predicted - union)</th>
+          <th>Significant pathways (weak experimental evidence)</th>
+          <th>Significant pathways (strong experimental evidence)</th>
+          <th>Significant pathways (any experimental evidence)</th>
         </tr>
       </thead>
     </table>
@@ -44,17 +45,18 @@
         type: "GET"
       },
       columns: [
-        { data: 'name' },
-        { data: 'organism' },
-        { data: 'category' },
-        { data: 'size' },
-        { data: 'created_at' }
+        { data: 'mirna' },
+        { data: 'predicted_intersection' },
+        { data: 'predicted_union' },
+        { data: 'weak_experimental_evidence' },
+        { data: 'strong_experimental_evidence' },
+        { data: 'any_experimental_evidence' },
       ],
       pageLength: 20,
       lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
     });
+
     // Export buttons
-    
   const lCsv  = document.getElementById('exp_csv');
   const lXls  = document.getElementById('exp_xlsx');
   const lPdf  = document.getElementById('exp_pdf');

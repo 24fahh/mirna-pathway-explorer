@@ -4,18 +4,26 @@ from django.shortcuts import render
 from .models import mirna
 
 # Columns we expose to the table (must match your model field names)
-TABLE_COLUMNS = ["name", "organism", "category", "size", "created_at"]
+TABLE_COLUMNS = [
+    "mirna",
+    "predicted_intersection",
+    "predicted_union",
+    "weak_experimental_evidence",
+    "strong_experimental_evidence",
+    "any_experimental_evidence",
+]
 ALLOWED_SORTS = set(TABLE_COLUMNS)
 
 
 def mirna_page(request):
     # If you don't use headers in the template, you can delete this view body
     headers = [
-        ["name", "Name"],
-        ["organism", "Organism"],
-        ["category", "Category"],
-        ["size", "Size (MB)"],
-        ["created_at", "Created"],
+        ["mirna", "miRNA"],
+        ["predicted_intersection", "predicted - intersection"],
+        ["predicted_union", "predicted - union"],
+        ["weak_experimental_evidence", "weak experimental evidence"],
+        ["strong_experimental_evidence", "strong experimental evidence"],
+        ["any_experimental_evidence", "any experimental evidence"],
     ]
     return render(request, "mirna_page.html", {"headers": headers})
 
@@ -52,16 +60,16 @@ def mirna_api(request):
     draw = _int("draw", 1)
     start = _int("start", 0)
     length = _int("length", 20)
-    length = max(1, min(200, length))  # safety cap
+    #length = max(1, min(200, length))  # safety cap
 
     qs = mirna.objects.all()
     records_total = qs.count()
 
     # --- Global search (DataTables built-in box) ---
-    # Only apply to "name"
+    # Only apply to "mirna"
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(name__icontains=term)
+        qs = qs.filter(mirna__icontains=term)
 
     records_filtered = qs.count()
 
@@ -74,8 +82,6 @@ def mirna_api(request):
     data = []
     for obj in rows:
         item = dict(obj)
-        ca = item.get("created_at")
-        item["created_at"] = ca.isoformat() if hasattr(ca, "isoformat") else (ca or "")
         data.append(item)
 
     return JsonResponse(
@@ -109,7 +115,7 @@ def _filtered_ordered_queryset(request):
     qs = mirna.objects.all()
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(name__icontains=term)
+        qs = qs.filter(mirna__icontains=term)
     ordering = _parse_ordering_from_datatables(request)
     return qs.order_by(ordering)
 
@@ -117,7 +123,14 @@ def _filtered_ordered_queryset(request):
 def mirna_export(request, fmt: str):
     qs = _filtered_ordered_queryset(request)
     rows = list(qs.values_list(*TABLE_COLUMNS))
-    headers = ["Name", "Organism", "Category", "Size (MB)", "Created"]
+    headers = [
+        "mirna",
+        "predicted intersection",
+        "predicted union",
+        "weak experimental evidence",
+        "strong experimental evidence",
+        "any experimental evidence",
+    ]
 
     if fmt == "csv":
         sio = StringIO()
