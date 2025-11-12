@@ -11,6 +11,8 @@ urlpatterns = [
     # Your stuff: custom urls includes go here
     path("", include("mirpathdb2.urls")),
     path("database/", include("database.urls")),
+    path("downloads/", include("downloadsapp.urls")),
+    path("heatmap/", include("heatmap.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.DEBUG:

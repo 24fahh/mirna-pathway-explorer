@@ -1,0 +1,62 @@
+{% extends "base_heatmap.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+  <link rel="stylesheet" href="{% static 'heatmap/css/style.css' %}">
+{% endblock %}
+
+{% block content %}
+  <h2>miRNA-Pathway Heatmap</h2>
+  <div id="heatmap"></div>
+{% endblock %}
+
+{% block javascript %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!window.Plotly) {
+    console.error('Plotly failed to load.');
+    return;
+  }
+
+  const resp = await fetch("{% url 'heatmap:heatmap_api' %}", { credentials: 'same-origin' });
+  if (!resp.ok) {
+    console.error('API error:', resp.status);
+    return;
+  }
+  const json = await resp.json();
+  const data = Array.isArray(json?.data) ? json.data : [];
+
+  if (!data.length) {
+    console.warn('No data from API.');
+    return;
+  }
+
+  const pathways = [...new Set(data.map(d => d.pathway))];
+  const mirnas   = [...new Set(data.map(d => d.miRNA))];
+
+  const z = pathways.map(p =>
+    mirnas.map(m => {
+      const entry = data.find(d => d.pathway === p && d.miRNA === m);
+      return entry ? Number(entry.score) : null;
+    })
+  );
+
+  const trace = {
+    x: mirnas,
+    y: pathways,
+    z,
+    type: 'heatmap',
+    colorscale: 'Blues',
+    hovertemplate: 'Pathway: %{y}<br>miRNA: %{x}<br>Score: %{z:.3f}<extra></extra>',
+  };
+  const layout = {
+    margin: { l: 160, r: 20, t: 10, b: 90 },
+    xaxis: { tickangle: -45 },
+    yaxis: { automargin: true, autorange: 'reversed' },
+  };
+
+  Plotly.newPlot('heatmap', [trace], layout, {responsive: true});
+});
+</script>
+{% endblock %}

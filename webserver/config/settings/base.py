@@ -66,8 +66,7 @@ DJANGO_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.admin",
     "mirpathdb2",
-    "homepage",
-    "downloadsapp","database",
+    "downloadsapp","database","heatmap"
 ]
 THIRD_PARTY_APPS = [
     # Third-party apps go here

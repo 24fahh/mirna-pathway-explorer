@@ -1,4 +1,11 @@
-<!DOCTYPE html>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+  <link rel="stylesheet" href="{% static '/css/style.css' %}">
+{% endblock %}
+{% block content %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -10,3 +17,4 @@
     <p style="display:flex; justify-content:center; align-items:center;">This is the homepage.</p>
 </body>
 </html>
+{% endblock %}
