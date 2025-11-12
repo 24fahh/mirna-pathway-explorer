@@ -1,0 +1,85 @@
+{% extends "base_database.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+  <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
+{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Pathways Table</h1>
+
+  <div class="table-card">
+    <div class="export-bar">
+      <a id="exp_csv"  class="export-btn" href="#">CSV</a>
+      <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
+      <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+    </div>
+    <table id="pathway_table" class="display nice-dt"  >
+      <thead>
+        <tr>
+          <th>Database</th>
+          <th>Pathway</th>
+          <th>Significant pathways (predicted - intersection)</th>
+          <th>Significant pathways (predicted - union)</th>
+          <th>Significant pathways (weak experimental evidence)</th>
+          <th>Significant pathways (strong experimental evidence)</th>
+          <th>Significant pathways (any experimental evidence)</th>
+        </tr>
+      </thead>
+    </table>
+  </div>
+{% endblock %}
+
+{% block javascript %}
+  {{ block.super }}
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const dt = new DataTable('#pathway_table', {
+      processing: true,
+      serverSide: true,
+      ajax: {
+        url: "{% url 'database:pathway_api' %}",
+        type: "GET"
+      },
+      columns: [
+        { data: 'Database' },
+        { data: 'Pathway' },
+        { data: 'predicted_intersection' },
+        { data: 'predicted_union' },
+        { data: 'weak_experimental_evidence' },
+        { data: 'strong_experimental_evidence' },
+        { data: 'any_experimental_evidence' },
+      ],
+      pageLength: 20,
+      lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
+    });
+
+    // Export buttons
+  const lCsv  = document.getElementById('exp_csv');
+  const lXls  = document.getElementById('exp_xlsx');
+  const lPdf  = document.getElementById('exp_pdf');
+
+  function updateExportLinks() {
+    const p = new URLSearchParams();
+    const order = dt.order(); // [[colIdx,'asc']]
+    const searchVal = dt.search();
+    if (searchVal) p.set('search[value]', searchVal);
+    if (order && order.length) {
+      p.set('order[0][column]', order[0][0]);
+      p.set('order[0][dir]', order[0][1]);
+    }
+    const qs = p.toString();
+lCsv.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+lXls.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+lPdf.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+  }
+
+  dt.on('draw', updateExportLinks);
+  updateExportLinks();
+  });
+  </script>
+{% endblock %}

@@ -1,0 +1,66 @@
+/* ====== TOKENS ====== */
+:root{
+  --bg:#f7f9fc; --card:#fff; --muted:#627089; --text:#0c1420;
+  --ring:#3b7cff; --border:#e6eaf2; --accent:#155eef; --accent-ink:#fff;
+  --row-hover:rgba(21,94,239,.06); --shadow:0 8px 20px rgba(10,22,50,.1);
+  --radius:12px; --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+}
+
+/* ====== BASE ====== */
+body{background:var(--bg);color:var(--text);font-family:var(--font);margin:0}
+main.content{margin-left:var(--sidebar-w,250px);padding:32px;box-sizing:border-box;max-width:1300px}
+
+/* ====== TITLE ====== */
+.page-title{letter-spacing:.2px;font-size:clamp(26px,3.4vw,36px);margin:8px 4px 16px;font-weight:700}
+
+/* ====== CARD (single definition) ====== */
+.table-card{
+  margin-top:20px;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);
+}
+
+/* ====== EXPORT BAR ====== */
+.export-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px}
+.export-btn{
+  display:inline-block;text-decoration:none;padding:8px 12px;border:1px solid var(--border);
+  border-radius:8px;background:var(--card);color:var(--text);font-weight:500;line-height:1
+}
+.export-btn:hover{background:color-mix(in oklab,var(--card),#000 3%)}
+
+/* ====== DATATABLES WRAPPER ====== */
+.table-card .dataTables_wrapper{--pad:18px}
+.table-card .dataTables_length,
+.table-card .dataTables_filter{margin-bottom:12px}
+
+.table-card .dataTables_filter label{color:var(--muted);font-weight:500}
+.table-card .dataTables_filter input{
+  border-radius:999px;padding:8px 12px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);margin-left:8px;outline:0
+}
+.table-card .dataTables_info{color:var(--muted)}
+
+/* length + pagination buttons */
+.table-card .dataTables_length select,
+.table-card .dataTables_paginate .paginate_button{
+  background:var(--card);color:var(--text) !important;border:1px solid var(--border);
+  border-radius:8px;padding:6px 10px;margin:0 4px
+}
+.table-card .dataTables_paginate .paginate_button.current{
+  background:var(--accent) !important;color:var(--accent-ink) !important;border-color:transparent
+}
+
+/* ====== TABLE ====== */
+.table-card table.dataTable{
+  width:100% !important;border:1px solid var(--border);border-radius:10px;border-collapse:collapse;overflow:hidden
+}
+.table-card table.dataTable th,
+.table-card table.dataTable td{padding:12px 16px;border-bottom:1px solid var(--border)}
+.table-card table.dataTable tbody tr:hover td{background:var(--row-hover)}
+.table-card table.dataTable thead th{
+  background:linear-gradient(180deg,#fbfcfe, var(--card));
+  font-weight:600
+}
+
+/* Optional: focus ring on interactive controls */
+.table-card select:focus,
+.table-card input:focus{box-shadow:0 0 0 3px color-mix(in oklab,var(--ring),#fff 80%);border-color:var(--ring)}

@@ -3,7 +3,7 @@
 
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=12">
+  <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -72,9 +72,9 @@
       p.set('order[0][dir]', order[0][1]);
     }
     const qs = p.toString();
-    lCsv.href = "{% url 'database:mirna_export' 'csv' %}" + (qs ? '?' + qs : '');
-    lXls.href = "{% url 'database:mirna_export' 'xlsx' %}" + (qs ? '?' + qs : '');
-    lPdf.href = "{% url 'database:mirna_export' 'pdf' %}" + (qs ? '?' + qs : '');
+lCsv.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+lXls.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+lPdf.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
   }
 
   dt.on('draw', updateExportLinks);
