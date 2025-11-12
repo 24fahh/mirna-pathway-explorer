@@ -1,7 +1,9 @@
 # views.py
 from django.http import JsonResponse
 from django.shortcuts import render
-from .models import mirna, pathway
+from .models import mirna, pathway , SourceDatabase
+from django.db.models import Q
+
 # --- add imports ---
 import csv
 from io import BytesIO, StringIO
@@ -120,14 +122,14 @@ def _filtered_ordered_queryset_mirna(request):
 
 def mirna_export(request):
     qs = _filtered_ordered_queryset_mirna(request)
-    
+
     headers = [
-        "mirna",
-        "predicted intersection",
-        "predicted union",
-        "weak experimental evidence",
-        "strong experimental evidence",
-        "any experimental evidence",
+        ["mirna", "miRNA"],
+        ["predicted_intersection", "predicted intersection"],
+        ["predicted_union", "predicted union"],
+        ["weak_experimental_evidence", "weak experimental evidence"],
+        ["strong_experimental_evidence", "strong experimental evidence"],
+        ["any_experimental_evidence", "any experimental evidence"],
     ]
     return export_data(request, qs, headers, filename="mirna_table")
 # __________________________________________________________________________________________________________________
@@ -135,7 +137,7 @@ def mirna_export(request):
 
 # Columns we expose to the table (must match your model field names)
 pathway_TABLE_COLUMNS = [
-    "Database",
+    "Database__name",
     "Pathway",
     "predicted_intersection",
     "predicted_union",
@@ -148,7 +150,7 @@ ALLOWED_SORTS = set(pathway_TABLE_COLUMNS)
 
 def pathway_page(request):
     headers = [
-        ["Database", "database"],
+        ["Database__name", "database"],
         ["Pathway", "pathway"],
         ["predicted_intersection", "predicted - intersection"],
         ["predicted_union", "predicted - union"],        
@@ -191,16 +193,15 @@ def pathway_api(request):
     draw = _int("draw", 1)
     start = _int("start", 0)
     length = _int("length", 20)
-    
 
-    qs = pathway.objects.all()
+    qs = qs = pathway.objects.select_related("Database").all()
     records_total = qs.count()
 
     # --- Global search (DataTables built-in box) ---
     #  apply to "Pathway" and "Database"
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(Pathway__icontains=term) | qs.filter(Database__icontains=term)
+        qs = qs.filter(Q(Pathway__icontains=term) | Q(Database__name__icontains=term))
 
     records_filtered = qs.count()
 
@@ -213,6 +214,9 @@ def pathway_api(request):
     data = []
     for obj in rows:
         item = dict(obj)
+        # rename the key for frontend
+        if "Database__name" in item:
+            item["Database"] = item.pop("Database__name")
         data.append(item)
 
     return JsonResponse(
@@ -232,22 +236,22 @@ def _filtered_ordered_queryset_pathway(request):
     qs = pathway.objects.all()
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(pathway__icontains=term)
+        qs = qs.filter(Q(Pathway__icontains=term) | Q(Database__name__icontains=term))
     ordering = _parse_ordering_from_datatables_pathway(request)
     return qs.order_by(ordering)
 
 
 def pathway_export(request):
     qs = _filtered_ordered_queryset_pathway(request)
-    
+
     headers = [
-        "Database",
-        "Pathway",
-        "predicted intersection",
-        "predicted union",
-        "weak experimental evidence",
-        "strong experimental evidence",
-        "any experimental evidence",
+        ["Database__name", "Database"],
+        ["Pathway", "Pathway"],
+        ["predicted_intersection", "Predicted intersection"],
+        ["predicted_union", "Predicted union"],
+        ["weak_experimental_evidence", "Weak experimental evidence"],
+        ["strong_experimental_evidence", "Strong experimental evidence"],
+        ["any_experimental_evidence", "Any experimental evidence"],
     ]
     return export_data(request, qs, headers, filename="pathway_table")
 
