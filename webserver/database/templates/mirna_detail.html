@@ -1,0 +1,9 @@
+{% extends "base_database.html" %}
+{% load static %}
+{%block title%}{{ object.mirna }} Details{%endblock%}
+{% block content %}
+<h1>{{ object.mirna }}</h1>
+<p>id: {{ object.id }}</p>
+
+<!-- add everything you want about this miRNA -->
+{% endblock %}

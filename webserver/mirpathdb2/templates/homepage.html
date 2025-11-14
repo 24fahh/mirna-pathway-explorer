@@ -1,20 +1,58 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
+{# extra CSS for this page (optional) #}
 {% block css %}
-  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
-  <link rel="stylesheet" href="{% static '/css/style.css' %}">
+  {{ block.super }}
+  {# if you later create a dedicated homepage css file, include it here #}
+   <link rel="stylesheet" href="{% static 'css/homepage.css' %}"> 
 {% endblock %}
+
 {% block content %}
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    <h1 style="display:flex; justify-content:center; align-items:center;">Welcome to the Homepage</h1>
-    <p style="display:flex; justify-content:center; align-items:center;">This is the homepage.</p>
-</body>
-</html>
+<div class="home-wrapper">
+  <!-- OVERVIEW SECTION -->
+  <section class="home-overview">
+    <h1 class="home-title">Overview</h1>
+
+    <div class="overview-grid">
+      <article class="overview-item">
+        <img src="{% static 'img/home_mirnas.png' %}" alt="miRNAs" class="overview-icon">
+        <h2>miRNAs</h2>
+        <p>Analyze the number of significant pathways per miRNA for the different target sets.</p>
+      </article>
+
+      <article class="overview-item">
+        <img src="{% static 'img/home_pathways.png' %}" alt="Pathways" class="overview-icon">
+        <h2>Pathways</h2>
+        <p>Analyze the number of significant miRNAs per pathway for the different target sets.</p>
+      </article>
+
+      <article class="overview-item">
+        <img src="{% static 'img/home_heatmaps.png' %}" alt="Heat maps" class="overview-icon">
+        <h2>Heat maps for pathway databases</h2>
+        <p>Analyze heat maps of significant miRNA signatures for the pathway databases.</p>
+      </article>
+
+      <article class="overview-item">
+        <img src="{% static 'img/home_tutorial.png' %}" alt="Tutorial" class="overview-icon">
+        <h2>Tutorial</h2>
+        <p>Learn about the features of our database.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ABSTRACT SECTION -->
+  <section class="home-abstract">
+    <h2>Abstract</h2>
+    <p>
+      Here, we introduce the miRNA Pathway Dictionary Database (miRPathDB), with which we aim to
+      augment available target pathway web-servers by providing researchers easy access to the
+      information which pathways are regulated by a miRNA, which miRNAs target a pathway and how
+      specific the regulations are. The database contains a large number of miRNAs, different miRNA
+      target sets, experimentally validated target genes as well as predicted target genes and a broad
+      selection of functional biochemical categories. In addition, H. sapiens and M. musculus data are
+      stored and can be compared to human target pathways.
+    </p>
+  </section>
+</div>
 {% endblock %}

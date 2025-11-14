@@ -1,6 +1,6 @@
 {% extends "base_database.html" %}
 {% load static %}
-
+{%block title%}Pathways Table{%endblock%}
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
@@ -37,6 +37,7 @@
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
 
   <script>
+  const pathwayDetailBase = "{% url 'database:pathway_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", "");//it is going to be like /database/pathway/PLACEHOLDER/
   document.addEventListener('DOMContentLoaded', () => {
     const dt = new DataTable('#pathway_table', {
       processing: true,
@@ -47,7 +48,16 @@
       },
       columns: [
         { data: 'Database' },
-        { data: 'Pathway' },
+        // Pathway with link
+        {
+          data: 'Pathway',   // string sent by your API
+          render: function(data, type, row) {
+            if (type === 'display') {
+              return `<a href="${pathwayDetailBase}${data}/">${data}</a>`;
+            }
+            return data;
+          }
+        },
         { data: 'predicted_intersection' },
         { data: 'predicted_union' },
         { data: 'weak_experimental_evidence' },

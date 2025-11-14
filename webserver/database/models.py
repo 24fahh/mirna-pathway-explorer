@@ -26,9 +26,7 @@ class SourceEntry(models.Model):
     weak_experimental_evidence = models.IntegerField(default=0)
     strong_experimental_evidence = models.IntegerField(default=0)
     any_experimental_evidence = models.IntegerField(default=0)
-    #pvalue = models.FloatField(null=True, blank=True)
-    #score = models.FloatField(null=True, blank=True)
-    #confidence = models.CharField(max_length=10, blank=True, default="")
+
 
     class Meta:
         indexes = [

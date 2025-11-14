@@ -7,56 +7,150 @@
 {% endblock %}
 
 {% block content %}
-  <h2>miRNA-Pathway Heatmap</h2>
-  <div id="heatmap"></div>
+  <div class="heatmap-container">
+    <p class="heatmap-description">
+      Heat maps show enrichment scores for miRNA–pathway interactions. 
+      Scores are based on the selected database and evidence level. 
+      Darker cells indicate stronger enrichment.
+    </p>
+
+    <div class="heatmap-controls">
+      <div class="heatmap-control">
+        <label for="db-select">Select database:</label>
+        <select id="db-select">
+          <option value="">All databases</option>
+          {% for db in databases %}
+            <option value="{{ db.id }}">{{ db.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="heatmap-control">
+        <label for="metric-select">Select evidence:</label>
+        <select id="metric-select">
+          {% for key, label in metrics %}
+            <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+
+    <h3 id="heatmap-title" class="heatmap-title">
+      <!-- filled by JS -->
+    </h3>
+
+    <div id="heatmap-message" class="heatmap-message"></div>
+    <div id="heatmap"></div>
+  </div>
 {% endblock %}
 
 {% block javascript %}
 <script>
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   if (!window.Plotly) {
     console.error('Plotly failed to load.');
     return;
   }
 
-  const resp = await fetch("{% url 'heatmap:heatmap_api' %}", { credentials: 'same-origin' });
-  if (!resp.ok) {
-    console.error('API error:', resp.status);
-    return;
+  const heatmapDiv   = document.getElementById('heatmap');
+  const msgDiv       = document.getElementById('heatmap-message');
+  const dbSelect     = document.getElementById('db-select');
+  const metricSelect = document.getElementById('metric-select');
+  const titleEl      = document.getElementById('heatmap-title');
+
+  function buildTitle() {
+    const dbText = dbSelect.value
+      ? dbSelect.options[dbSelect.selectedIndex].text
+      : 'All databases';
+    const metricText = metricSelect.options[metricSelect.selectedIndex].text;
+    return `${dbText} (${metricText})`;
   }
-  const json = await resp.json();
-  const data = Array.isArray(json?.data) ? json.data : [];
 
-  if (!data.length) {
-    console.warn('No data from API.');
-    return;
+  async function loadHeatmap() {
+    const dbId   = dbSelect.value;
+    const metric = metricSelect.value || 'weak';
+
+    const baseUrl = "{% url 'heatmap:heatmap_api' %}";
+    const params  = new URLSearchParams();
+    if (dbId)   params.append('database_id', dbId);
+    if (metric) params.append('metric', metric);
+
+    const url = `${baseUrl}?${params.toString()}`;
+
+    msgDiv.textContent = 'Loading heat map…';
+
+    let resp;
+    try {
+      resp = await fetch(url, { credentials: 'same-origin' });
+    } catch (err) {
+      console.error('Network error:', err);
+      msgDiv.textContent = 'Error loading data (network).';
+      return;
+    }
+
+    if (!resp.ok) {
+      console.error('API error:', resp.status);
+      msgDiv.textContent = `Error loading data (status ${resp.status}).`;
+      return;
+    }
+
+    const json = await resp.json();
+    const data = Array.isArray(json?.data) ? json.data : [];
+
+    if (!data.length) {
+      msgDiv.textContent = 'No data for this selection.';
+      Plotly.purge(heatmapDiv);
+      titleEl.textContent = buildTitle();
+      return;
+    }
+
+    msgDiv.textContent = '';
+    titleEl.textContent = buildTitle();
+
+    // X = pathways, Y = miRNAs  (like the screenshot)
+    const pathways = [...new Set(data.map(d => d.pathway))]; // X axis
+    const mirnas   = [...new Set(data.map(d => d.miRNA))];   // Y axis
+
+    const z = mirnas.map(m =>
+      pathways.map(p => {
+        const entry = data.find(d => d.pathway === p && d.miRNA === m);
+        return entry ? Number(entry.score) : 0; // if we change it to null, then the shape of it will change.
+      })
+    );
+
+    const trace = {
+      x: pathways,
+      y: mirnas,
+      z,
+      type: 'heatmap',
+      colorscale: [
+      [0.00, '#ffffff'],   // 0 = white (missing or weak)
+      [0.10, '#e6f0ff'],   // very light
+      [0.30, '#c6ddff'],
+      [0.50, '#a6c9ff'],
+      [0.75, '#6fa8ff'],
+      [1.00, '#1f78ff']    // strong blue
+      ],
+      hovertemplate:
+        'miRNA: %{y}<br>Pathway: %{x}<br>Score: %{z:.3f}<extra></extra>',
+    };
+
+    const layout = {
+      autosize: true,
+      height: 700,
+      margin: { l: 160, r: 20, t: 60, b: 120 },
+      xaxis: { tickangle: -45, title: 'Pathways' },
+      yaxis: { automargin: true, title: 'miRNAs' },
+    };
+
+    Plotly.newPlot(heatmapDiv, [trace], layout, { responsive: true });
   }
 
-  const pathways = [...new Set(data.map(d => d.pathway))];
-  const mirnas   = [...new Set(data.map(d => d.miRNA))];
+  dbSelect.addEventListener('change', loadHeatmap);
+  metricSelect.addEventListener('change', loadHeatmap);
 
-  const z = pathways.map(p =>
-    mirnas.map(m => {
-      const entry = data.find(d => d.pathway === p && d.miRNA === m);
-      return entry ? Number(entry.score) : null;
-    })
-  );
-
-  const trace = {
-    x: mirnas,
-    y: pathways,
-    z,
-    type: 'heatmap',
-    colorscale: 'Blues',
-    hovertemplate: 'Pathway: %{y}<br>miRNA: %{x}<br>Score: %{z:.3f}<extra></extra>',
-  };
-  const layout = {
-    margin: { l: 160, r: 20, t: 10, b: 90 },
-    xaxis: { tickangle: -45 },
-    yaxis: { automargin: true, autorange: 'reversed' },
-  };
-
-  Plotly.newPlot('heatmap', [trace], layout, {responsive: true});
+  loadHeatmap();
 });
 </script>
 {% endblock %}

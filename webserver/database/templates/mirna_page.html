@@ -1,6 +1,6 @@
 {% extends "base_database.html" %}
 {% load static %}
-
+{%block title%}miRNAs Table{%endblock%}
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
@@ -36,25 +36,37 @@
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
 
   <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const dt = new DataTable('#mirna_table', {
-      processing: true,
-      serverSide: true,
-      ajax: {
-        url: "{% url 'database:mirna_api' %}",
-        type: "GET"
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Precompute a base URL for details
+  const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", ""); //it is going to be like /database/mirna/PLACEHOLDER/
+
+  const dt = new DataTable('#mirna_table', {
+    processing: true,
+    serverSide: true,
+    ajax: {
+      url: "{% url 'database:mirna_api' %}",
+      type: "GET"
+    },
+    columns: [
+      { // mirna column will have link
+        data: 'mirna',   // string sent by your API
+        render: function(data, type, row) { 
+          if (type === 'display') {
+            return `<a href="${mirnaDetailBase}${data}/">${data}</a>`;
+          }
+          return data; // for other types, return the original data
+        }
       },
-      columns: [
-        { data: 'mirna' },
-        { data: 'predicted_intersection' },
-        { data: 'predicted_union' },
-        { data: 'weak_experimental_evidence' },
-        { data: 'strong_experimental_evidence' },
-        { data: 'any_experimental_evidence' },
-      ],
-      pageLength: 20,
-      lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
-    });
+      { data: 'predicted_intersection' },
+      { data: 'predicted_union' },
+      { data: 'weak_experimental_evidence' },
+      { data: 'strong_experimental_evidence' },
+      { data: 'any_experimental_evidence' },
+    ],
+    pageLength: 20,
+    lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
+  });
 
     // Export buttons
   const lCsv  = document.getElementById('exp_csv');

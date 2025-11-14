@@ -1,0 +1,73 @@
+/* Layout of the main area inside the page (right of sidebar) */
+
+.heatmap-container {
+  padding: 20px 30px;
+  background-color: #ffffff;
+  box-sizing: border-box;
+}
+
+/* Small description paragraph at the top */
+.heatmap-description {
+  font-size: 1.1rem;
+  color: #555;
+  line-height: 1.5;
+  max-width: 900px;
+  margin: 0 0 15px 0;
+}
+
+/* Row with the two dropdowns */
+.heatmap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.heatmap-control {
+  display: flex;
+  flex-direction: column;
+  font-size: 1rem;
+}
+
+.heatmap-control label {
+  margin-bottom: 4px;
+  color: #333;
+}
+
+/* Make selects look similar to the screenshot */
+.heatmap-control select {
+  min-width: 220px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  font-size: 0.9rem;
+}
+
+/* Title above the plot */
+.heatmap-title {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin: 15px 0 5px 0;
+}
+
+/* Message text (loading / no data / error) */
+.heatmap-message {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+/* Heatmap container (Plotly div) */
+#heatmap {
+  width: 100%;
+  min-height: 700px;
+}
+
+/* Optional: make Plotly modebar less intrusive */
+#heatmap .modebar {
+  top: 5px !important;
+  right: 5px !important;
+}

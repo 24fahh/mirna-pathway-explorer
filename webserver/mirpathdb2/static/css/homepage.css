@@ -1,0 +1,62 @@
+/* ===== Homepage ===== */
+
+.home-wrapper {
+  padding: 30px 40px;
+}
+
+.home-overview {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.home-title {
+  font-size: 2rem;
+  margin-bottom: 30px;
+  color: #0b355b;
+}
+
+.overview-grid {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+.overview-item {
+  max-width: 220px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #334;
+}
+
+.overview-item h2 {
+  font-size: 1.1rem;
+  margin: 12px 0 8px;
+  color: #0b355b;
+}
+
+.overview-item p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.overview-icon {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+/* Abstract */
+.home-abstract {
+  max-width: 900px;
+  margin: 0 auto 40px auto;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #333;
+}
+
+.home-abstract h2 {
+  font-size: 1.4rem;
+  margin-bottom: 10px;
+  color: #0b355b;
+}
