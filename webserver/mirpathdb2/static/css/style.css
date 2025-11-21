@@ -1,15 +1,25 @@
-    .sidebar ul {
-    border-width: 3px;
-    list-style: none;
-    padding-left: 0;
-    margin-bottom: 20px;
-    gap: 0.4vh;}
-   
-    html, body {
+/* =========================
+   Global layout + variables
+   ========================= */
+
+:root {
+    --sidebar-w: 250px;
+    --topnav-h: 55px;
+
+    --bs-body-bg: #ffffff;
+    --bs-body-color: #212529;
+    --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --bs-body-font-size: 1rem;
+    --bs-body-font-weight: 400;
+    --bs-body-line-height: 1.5;
+}
+
+html, body {
     height: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Fira Sans';
 }
 
 body {
@@ -19,234 +29,340 @@ body {
     font-weight: var(--bs-body-font-weight);
     line-height: var(--bs-body-line-height);
     color: var(--bs-body-color);
-    text-align: var(--bs-body-text-align);
     background-color: var(--bs-body-bg);
+
+    /* keep content clear of fixed sidebar + top nav */
+    padding-left: var(--sidebar-w);
+    padding-top: var(--topnav-h);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
 }
 
-.sidebar {
-    width: 250px;
-    height: 100vh;
-    background-color: #332D56;
-    padding: 20px;
-    position: fixed;
-    top: 0;
-    left: 0;
-    overflow-y: auto;
-    z-index: 999;
-}
-*, ::after, ::before {
+*, ::before, ::after {
     box-sizing: border-box;
 }
-.sidebar li a {
-    font-size: 18px;
-    color: #cab5ee;
-    border-radius: 12px;
-    transition: transform 0.2s ease-out, 
-    background-color 0.2s ease-out, 
-    box-shadow 0.2s ease-out, 
-    color 0.2s ease-out;
-    will-change: transform, 
-    background-color,
-    box-shadow, 
-    color;
+
+a {
+    color: #0d6efd;
+    text-decoration: underline;
 }
-.sidebar li a:hover {
-    transform: scale(1.05);
-    background-color: #9fced1;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    color: #ffffff;
-    font-weight: 700;
-}
+
 .nav-link {
     display: block;
     padding: .5rem 1rem;
     color: #0d6efd;
     text-decoration: none;
-    transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out;
+    transition: color .15s ease-in-out,
+                background-color .15s ease-in-out,
+                border-color .15s ease-in-out;
 }
 
-aside {
+/* Main content wrapper (optional class on your <main>) */
+.content, .main {
+    padding: 22px clamp(16px, 3vw, 32px);
+}
+
+/* =========================
+   Top navigation bar
+   ========================= */
+
+.top-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2000;
+
+    width: 100%;
+    height: var(--topnav-h);
+    background-color: #2c6da3;   /* blue bar like screenshot */
+    color: #ffffff;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+}
+
+/* Left: logo + title */
+.topnav-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-logo {
+    height: 40px;
+}
+
+.nav-title {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+/* Center: menu */
+.topnav-menu {
+    display: flex;
+    list-style: none;
+    gap: 25px;
+    margin: 0;
+    padding: 0;
+}
+
+.topnav-link {
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 15px;
+    padding: 10px 10px;
+}
+
+.topnav-link:hover {
+    background-color: rgba(0, 0, 0, 0.8);
+    border-radius: 0px;
+}
+
+/* Right: search + avatar */
+.topnav-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.topnav-search {
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid #cfd8e3;
+    background: #ffffff;
+    width: 230px;
+    font-size: 13px;
+}
+
+.nav-avatar {
+    height: 40px;
+    border-radius: 50%;
+}
+
+.topnav-search-wrapper {
+    position: relative;
+}
+
+.search-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid #d0d7e2;
+    border-top: none;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 2500;
+    display: none;  /* hidden by default */
+}
+
+.search-dropdown-item {
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-dropdown-item:hover {
+    background-color: #f1f5fb;
+}
+
+.search-dropdown-item-type {
+    font-size: 11px;
+    color: #6b7280;
+    margin-left: 10px;
+}
+
+.search-dropdown-item-label {
+    font-size: 11px;
+    color: #191b1d;
+    margin-left: 10px;
+    font-weight: bold;
+}
+
+/* =========================
+   Sidebar
+   ========================= */
+
+.sidebar {
+    position: fixed;
+    top: var(--topnav-h);
+    left: 0;
+    width: var(--sidebar-w);
+    height: calc(100vh - var(--topnav-h));
+    background-color: #f5f5f5;
+
+    display: flex;            /* NEW: turns sidebar into a column layout */
+    flex-direction: column;   /* NEW */
+    padding: 20px 16px;
+    overflow-y: auto;
+}
+
+.sidebar-top {
+    /* regular content stays at top */
+}
+
+.sidebar-bottom {
+    margin-top: auto;         /* MAGIC: pushes partners to bottom */
+    padding-top: 20px;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0 0 20px;
+}
+
+/* Sidebar links like original screenshot */
+.sidebar li a {
     display: block;
-    unicode-bidi: isolate;
-}
-a {
-    color: #0d6efd;
-    text-decoration: underline;
-}
-/* === Layout fix: keep content from going under the fixed sidebar === */
-:root {
-  --sidebar-w: 250px;   /* keep in sync with .sidebar width */
+    font-size: 18px;
+    color: #2c6da3;
+    padding: 8px 10px;
+    border-radius: 0;
+    transition: background-color 0.15s ease-out,
+                color 0.15s ease-out;
+    text-decoration: none;
 }
 
-/* Push page content to the right of the fixed sidebar */
-body {
-  padding-left: var(--sidebar-w);
-  background-color: var(--bs-body-bg);
+.sidebar li a:hover {
+    background-color: #2c6da3;
+    color: #ffffff;
 }
 
-/* Optional content container spacing */
-.content {
-  padding: 22px clamp(16px, 3vw, 32px);
+/* Optional: active item if you add .active to <a> */
+.sidebar li a.active {
+    background-color: #2c6da3;
+    color: #ffffff;
 }
 
-/* Small screens: collapse the sidebar so content can use full width */
+/* Small text like "Partners" */
+.partners-title {
+    color: #555;
+    font-size: 15px;
+    margin: 16px 0 8px;
+}
+
+.partner-logo {
+    filter: invert(100%);
+    max-width: 160px;
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* =========================
+   Responsive (small screens)
+   ========================= */
+
 @media (max-width: 960px) {
-  body { padding-left: 0; }
+    body {
+        padding-left: 0;
+        padding-top: var(--topnav-h);
+    }
 
-  .sidebar {
-    transform: translateX(-100%);
-    transition: transform 180ms ease;
-  }
-  .sidebar.is-open {
-    transform: translateX(0);
-  }
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 180ms ease;
+        height: calc(100vh - var(--topnav-h));
+    }
+
+    .sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .content, .main {
+        padding: 16px;
+    }
 }
 
-/* Wrapper adds border, radius, and scroll when needed */
+/* =========================
+   Table styling (for DataTables)
+   ========================= */
+
 .table-wrap {
-  overflow: auto;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    overflow: auto;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
 }
 
-/* Beautiful, readable data table */
 table.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
 }
 
 table.data-table thead th {
-  position: sticky;
-  top: 0;
-  background: #f1f5f9;        /* light header */
-  color: #111827;
-  text-align: left;
-  font-weight: 600;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e5e7eb;
-  white-space: nowrap;
+    position: sticky;
+    top: 0;
+    background: #f1f5f9;
+    color: #111827;
+    text-align: left;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
 }
 
 table.data-table tbody td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #f3f4f6;
-  vertical-align: middle;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
 }
 
 table.data-table tbody tr:nth-child(even) {
-  background: #fafafa;        /* zebra striping */
+    background: #fafafa;
 }
 
 table.data-table tbody tr:hover {
-  background: #f9fafb;        /* subtle hover */
+    background: #f9fafb;
 }
 
-/* Optional: compact numeric columns */
-table.data-table td.num, table.data-table th.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+table.data-table td.num,
+table.data-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
-/* Optional: status badge */
+/* Optional badges and toolbar */
+
 .badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 1.4;
-  background: #eef2ff;
-  color: #3730a3;
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.4;
+    background: #eef2ff;
+    color: #3730a3;
 }
 
-/* Optional: table toolbar (search, buttons) */
 .table-toolbar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
-  margin: 12px 0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px 0;
 }
+
 .table-toolbar .search {
-  width: min(360px, 100%);
+    width: min(360px, 100%);
 }
+
 .table-toolbar input[type="search"] {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  outline: none;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    outline: none;
 }
+
 .table-toolbar input[type="search"]:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgba(96,165,250,0.25);
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96,165,250,0.25);
 }
-.main, .content { margin-left: var(--sidebar-w);padding: 22px clamp(16px, 3vw, 32px); }
-
-@media (max-width: 960px) {
-  .content { margin-left: 0; }
-  .sidebar { transform: translateX(-100%); transition: transform 180ms ease; }
-  .sidebar.is-open { transform: translateX(0); }
-}
-:root {
-    --bs-blue: #0d6efd;
-    --bs-indigo: #6610f2;
-    --bs-purple: #6f42c1;
-    --bs-pink: #d63384;
-    --bs-red: #dc3545;
-    --bs-orange: #fd7e14;
-    --bs-yellow: #ffc107;
-    --bs-green: #198754;
-    --bs-teal: #20c997;
-    --bs-cyan: #0dcaf0;
-    --bs-white: #fff;
-    --bs-gray: #6c757d;
-    --bs-gray-dark: #343a40;
-    --bs-gray-100: #f8f9fa;
-    --bs-gray-200: #e9ecef;
-    --bs-gray-300: #dee2e6;
-    --bs-gray-400: #ced4da;
-    --bs-gray-500: #adb5bd;
-    --bs-gray-600: #6c757d;
-    --bs-gray-700: #495057;
-    --bs-gray-800: #343a40;
-    --bs-gray-900: #212529;
-    --bs-primary: #0d6efd;
-    --bs-secondary: #6c757d;
-    --bs-success: #198754;
-    --bs-info: #0dcaf0;
-    --bs-warning: #ffc107;
-    --bs-danger: #dc3545;
-    --bs-light: #f8f9fa;
-    --bs-dark: #212529;
-    --bs-primary-rgb: 13,110,253;
-    --bs-secondary-rgb: 108,117,125;
-    --bs-success-rgb: 25,135,84;
-    --bs-info-rgb: 13,202,240;
-    --bs-warning-rgb: 255,193,7;
-    --bs-danger-rgb: 220,53,69;
-    --bs-light-rgb: 248,249,250;
-    --bs-dark-rgb: 33,37,41;
-    --bs-white-rgb: 255,255,255;
-    --bs-black-rgb: 0,0,0;
-    --bs-body-color-rgb: 33,37,41;
-    --bs-body-bg-rgb: 255,255,255;
-    --bs-font-sans-serif: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";
-    --bs-font-monospace: SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
-    --bs-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
-    --bs-body-font-family: var(--bs-font-sans-serif);
-    --bs-body-font-size: 1rem;
-    --bs-body-font-weight: 400;
-    --bs-body-line-height: 1.5;
-    --bs-body-color: #212529;
-    --bs-body-bg: #fff;
-}
-
-
-
-
-

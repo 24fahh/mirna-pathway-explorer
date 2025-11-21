@@ -1,9 +1,109 @@
 {% extends "base_database.html" %}
 {% load static %}
-{%block title%}{{ object.mirna }} Details{%endblock%}
-{% block content %}
-<h1>{{ object.mirna }}</h1>
-<p>id: {{ object.id }}</p>
 
-<!-- add everything you want about this miRNA -->
+{% block css %}
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+{% endblock %}
+
+{% block content %}
+<h2>{{ object.mirna }}</h2>
+
+<h3>Additional information</h3>
+<p>Here you can find additional information about {{object.mirna }}:</p>
+
+<ul>
+    <li>General information: 
+        <a href="https://www.mirbase.org/{{ object.mirna }}" target="_blank">miRBase</a>
+    </li>
+    <li>Tissue information:
+        <a href="https://www.tissueatlas.org/" target="_blank">TissueAtlas</a>
+    </li>
+    <li>Network representation of miRNA and target genes:
+        <a href="https://ccb-mirtargetlink.org/human" target="_blank">miRTargetLink Human</a>
+    </li>
+</ul>
+
+<hr>
+
+<h3>Targets</h3>
+<p>
+In this table all targets of {{ object.mirna }} are shown for the different confidence levels.
+</p>
+
+<table id="targets_table" class="display compact" style="width:100%">
+    <thead>
+        <tr>
+            <th>Target</th>
+            <th>Evidence</th>
+        </tr>
+    </thead>
+</table>
+
+<hr>
+
+<h3>Significant pathways</h3>
+<p>
+In this table pathways are listed that contain significantly more targets of {{ mirna.name }} 
+than expected by chance.
+</p>
+
+<table id="pathways_table" class="display compact" style="width:100%">
+    <thead>
+        <tr>
+            <th>Database</th>
+            <th>Pathway</th>
+            <th>Evidence</th>
+            <th>Hits</th>
+            <th>Expected hits</th>
+            <th>P-value</th>
+            <th>Targets</th>
+        </tr>
+    </thead>
+</table>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // -----------------------------
+    // Targets Table
+    // -----------------------------
+    new DataTable('#targets_table', {
+        serverSide: true,
+        processing: true,
+        ajax: "{% url 'database:mirna_targets_api' mirna.name %}",
+        columns: [
+            { data: "target" },
+            { data: "evidence" }
+        ],
+        pageLength: 5,
+    });
+
+    // -----------------------------
+    // Significant Pathways Table
+    // -----------------------------
+    new DataTable('#pathways_table', {
+        serverSide: true,
+        processing: true,
+        ajax: "{% url 'database:mirna_pathways_api' mirna.name %}",
+        columns: [
+            { data: "database" },
+            { data: "pathway",
+              render: function(data, type, row) {
+                return `<a href="/pathways/${data}/">${data}</a>`;
+              }
+            },
+            { data: "evidence" },
+            { data: "hits" },
+            { data: "expected" },
+            { data: "pvalue" },
+            { data: "targets" }
+        ],
+        pageLength: 5,
+    });
+});
+</script>
 {% endblock %}

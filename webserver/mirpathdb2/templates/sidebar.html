@@ -1,38 +1,72 @@
 {% load static %}
+<nav class="top-nav">
+    <!-- Left section -->
+  <div class="topnav-left">
+      <!--<img src="{% static 'images/logo_book.png' %}" alt="logo" class="nav-logo">-->
+      <span class="nav-title">miRPathDB v2.0</span>
+  </div>
+
+    <!-- Center menu -->
+  <ul class="topnav-menu">
+      <li><a href="{% url 'mirpathdb2:homepage' %}" class="topnav-link">Home</a></li>
+      <li><a href="#" class="topnav-link">About</a></li>
+      <li><a href="#" class="topnav-link">Documentation</a></li>
+      <li><a href="{% url 'downloadsapp:downloads' %}" class="topnav-link">Download</a></li>
+      <li><a href="#" class="topnav-link">Tutorial</a></li>
+  </ul>
+
+    <!-- Right section -->
+  <form class="topnav-right" method="get" action="{% url 'mirpathdb2:global_search' %}" autocomplete="off">
+      <div class="topnav-search-wrapper">
+          <input
+              type="text"
+              name="q"
+              id="global-search-input"
+              placeholder="e.g. hsa-miR-34a-3p or Cell cycle"
+              class="topnav-search"
+          >
+          <div class="search-dropdown" id="search-dropdown"></div>
+      </div>
+  </form>
+</nav>
+
+
+
 <aside class="sidebar">
   <!--<img src="{% static '#' %}" alt="logo" id="main_logo" style="max-width:160px;display:block;margin-bottom:12px;">-->
-  
-<h2>
-  <a style="width:180px;height:60px;color:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;" href="{% url 'mirpathdb2:homepage' %}"class="nav-link">
-    miRPathDB2
-  </a>
-</h2>
+<div class="sidebar-top">  
+  <h2>
+    <a style="width:180px;height:60px;color:rgba(26, 26, 26, 0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;" href="{% url 'mirpathdb2:homepage' %}"class="nav-link">
+      miRPathDB2
+    </a>
+  </h2>
 
 
-  <nav style="margin-top:8px;">
-    <ul style="list-style:none;padding:0;margin:0;">
-      <li style="margin:8px 0;"><a href="{% url 'mirpathdb2:homepage' %}" class="nav-link"> Overview</a></li>
-      <li style="margin:8px 0;"><a href="{% url 'downloadsapp:downloads' %}" class="nav-link"> Download</a></li>
-      <li style="margin:8px 0;"><a href="{%url 'database:mirna_page'%}" class="nav-link"> miRNAs</a></li>
-      <li style="margin:8px 0;"><a href="{%url 'database:pathway_page'%}" class="nav-link">Pathways</a></li>
-      <li style="margin:8px 0;"><a href="{%url 'heatmap:heatmap_page'%}" class="nav-link">Heatmaps for pathways databases</a></li>
-      <!--
-      <li style="margin:8px 0;"><a href="#" class="nav-link">🔎 Search</a></li>
-      <li style="margin:8px 0;"><a href="#" class="nav-link">🎓 Tutorial</a></li>
-      -->
-      
-    </ul>
-  </nav>
-
-  <hr style="margin:16px 0;">
-  <h3 style="color:rgba(255,255,255,0.5);display:flex;align-items:left;justify-content:left;font-family:'arial', sans-serif;font-size:18px;letter-spacing:1px;margin:0;" >Partners:</h3>
-  <a href="https://www.uni-saarland.de/en/home.html" target="_blank">
-    <img src="{% static 'images/logo_uds.svg' %}" alt="uni-logo" style="max-width:160px;display:block;margin-bottom:8px;">
-  </a>
-  <a href="https://www.ccb.uni-saarland.de/" target="_blank">
-    <img src="{% static 'images/logo_ccb_obj.svg' %}" alt="ccb-logo" style="max-width:160px;display:block;margin-bottom:8px;">
-  </a>
-
+    <nav style="margin-top:8px;">
+      <ul style="list-style:none;padding:0;margin:0;">
+        <li style="margin:8px 0;"><a href="{% url 'mirpathdb2:homepage' %}" class="nav-link"> Overview</a></li>
+        <li style="margin:8px 0;"><a href="{% url 'downloadsapp:downloads' %}" class="nav-link"> Download</a></li>
+        <li style="margin:8px 0;"><a href="{%url 'database:mirna_page'%}" class="nav-link"> miRNAs</a></li>
+        <li style="margin:8px 0;"><a href="{%url 'database:pathway_page'%}" class="nav-link">Pathways</a></li>
+        <li style="margin:8px 0;"><a href="{%url 'heatmap:heatmap_page'%}" class="nav-link">Heatmaps for pathways databases</a></li>
+        <!--
+        <li style="margin:8px 0;"><a href="#" class="nav-link">🔎 Search</a></li>
+        <li style="margin:8px 0;"><a href="#" class="nav-link">🎓 Tutorial</a></li>
+        -->
+        
+      </ul>
+    </nav>
+</div>
+<div class="sidebar-bottom">
+    <hr style="margin:16px 0;">
+    <h3 style="color:rgba(204, 204, 204, 0.6);display:flex;align-items:left;justify-content:left;font-family:'arial', sans-serif;font-size:18px;letter-spacing:1px;margin:0;" >Partners:</h3>
+    <a href="https://www.uni-saarland.de/en/home.html" target="_blank">
+      <img src="{% static 'images/logo_uds.svg' %}" alt="uni-logo" style="max-width:160px;display:block;margin-bottom:8px;filter: invert(60%);">
+    </a>
+    <a href="https://www.ccb.uni-saarland.de/" target="_blank">
+      <img src="{% static 'images/logo_ccb_obj.svg' %}" alt="ccb-logo" style="max-width:160px;display:block;margin-bottom:8px;filter: invert(60%);">
+    </a>
+</div>
   
   <!--
   <hr style="margin:16px 0;">
@@ -42,3 +76,98 @@
   </ul>
   -->
 </aside>
+
+<script>
+(function() {
+    const input = document.getElementById('global-search-input');
+    const dropdown = document.getElementById('search-dropdown');
+    if (!input || !dropdown) return;
+
+    const suggestUrl = "{% url 'mirpathdb2:search_suggest' %}";
+
+    let lastQuery = "";
+    let currentResults = [];
+
+    function hideDropdown() {
+        dropdown.style.display = 'none';
+        dropdown.innerHTML = '';
+        currentResults = [];
+    }
+
+    function showDropdown() {
+        if (currentResults.length === 0) {
+            hideDropdown();
+            return;
+        }
+        dropdown.style.display = 'block';
+    }
+
+    function renderResults(results) {
+        currentResults = results;
+        if (!results.length) {
+            hideDropdown();
+            return;
+        }
+
+        dropdown.innerHTML = results.map(function(r, idx) {
+            return `
+                <div class="search-dropdown-item" data-index="${idx}">
+                    <span class="search-dropdown-item-label">${r.label}</span>
+                    <span class="search-dropdown-item-type">${r.type}</span>
+                </div>
+            `;
+        }).join('');
+
+        showDropdown();
+    }
+
+    function fetchSuggestions(q) {
+        const url = suggestUrl + "?q=" + encodeURIComponent(q);
+        fetch(url)
+            .then(resp => resp.json())
+            .then(data => {
+                renderResults(data.results || []);
+            })
+            .catch(() => {
+                hideDropdown();
+            });
+    }
+
+    input.addEventListener('input', function(e) {
+        const q = e.target.value.trim();
+        if (q === lastQuery) return;
+        lastQuery = q;
+
+        if (q.length < 2) {      // ignore super-short queries
+            hideDropdown();
+            return;
+        }
+        fetchSuggestions(q);
+    });
+
+    dropdown.addEventListener('click', function(e) {
+        const item = e.target.closest('.search-dropdown-item');
+        if (!item) return;
+
+        const idx = parseInt(item.getAttribute('data-index'), 10);
+        const hit = currentResults[idx];
+        if (hit && hit.url) {
+            window.location.href = hit.url;
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!dropdown.contains(e.target) && e.target !== input) {
+            hideDropdown();
+        }
+    });
+
+    // Optional: Enter = go to first result if dropdown has items
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && currentResults.length > 0) {
+            e.preventDefault();
+            window.location.href = currentResults[0].url;
+        }
+    });
+})();
+</script>
