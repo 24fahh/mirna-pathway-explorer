@@ -1,13 +1,114 @@
-<!DOCTYPE html>
-{%load static%}
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-</head>
-<body>
-    <h1 style="display:flex; justify-content:center; align-items:center;" >Downloads Page</h1>
-    <h2 style="display:flex; justify-content:center; align-items:center; ">This is the downloads page.</h2>
-</body>
-</html>
+{% extends "base_downloads.html" %}
+{% load static %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'downloadsappstyle.css' %}">
+{% endblock css %}
+
+{% block content %}
+<div class="download-page">
+    <h1>Download &#128190;</h1>
+
+    <h2>Release 1.0</h2>
+    <p>
+        On this page the results of each intermediate processing step can be downloaded.
+        In order to download information about individual miRNAs or pathways,
+        please visit the corresponding pages, where all results can be downloaded in
+        <code>.csv</code>, <code>.xlsx</code> or <code>.pdf</code>.
+    </p>
+
+    <!-- GeneTrail2 enrichment results -->
+    <h3>GeneTrail2 enrichment results</h3>
+    <p>
+        These archives contain a directory for each miRNA that holds the enrichment
+        results for the individual databases.
+    </p>
+
+    <table class="download-table">
+        <thead>
+            <tr>
+                <th>Homo sapiens</th>
+                <th>Mus musculus</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="{% static 'downloads/hsa_genetrail2_results.tar.gz' %}">
+                        hsa_genetrail2_results.tar.gz
+                    </a>
+                </td>
+                <td>
+                    <a href="{% static 'downloads/mmu_genetrail2_results.tar.gz' %}">
+                        mmu_genetrail2_results.tar.gz
+                    </a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p><strong>Example result:</strong></p>
+    <div class="code-box">
+#Name               Reference                                           Hits  Score     Expected Score  P-value   Info
+Adherens junction   http://www.genome.jp/dbget-bin/www_bget?path:hsa04520  2     2      0.266974        0.744416  CTNBB1, IGF1R
+Basal cell carcinoma http://www.genome.jp/dbget-bin/www_bget?path:hsa05217 2     2      0.215934        0.744416  AXIN2, CTNBB1
+Focal adhesion      http://www.genome.jp/dbget-bin/www_bget?path:hsa04510  4     4      0.730251        0.509808  CTNBB1, IGF1R, ...
+    </div>
+
+    <div class="column-desc">
+        <p><strong>Column descriptions:</strong></p>
+        <ul>
+            <li><strong>Name:</strong> Name of the biological category</li>
+            <li><strong>Reference:</strong> Link to the corresponding database</li>
+            <li><strong>Hits:</strong> Number of miRNA targets in this category</li>
+            <li><strong>Score:</strong> Number of miRNA targets in this category</li>
+            <li><strong>Expected Score:</strong> Number of miRNA expected to target by chance</li>
+            <li><strong>P-value:</strong> FDR adjusted p-value (Hypergeometric test)</li>
+            <li><strong>Info:</strong> Genes targeted by the miRNA</li>
+            <li><strong>Regulation_direction:</strong> Enriched or depleted</li>
+        </ul>
+    </div>
+
+    <!-- Pathway x miRNA matrix -->
+    <h3>Pathway × miRNA p-value matrix</h3>
+    <p>
+        These archives contain a pathway × miRNA matrix for each database and confidence level.
+        Each matrix is a <code>.csv</code> file containing the FDR-adjusted p-values.
+        Rows represent miRNAs and columns represent pathways.
+    </p>
+
+    <table class="download-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Homo sapiens</th>
+                <th>Mus musculus</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>.tar.gz</code></td>
+                <td><a href="{% static 'downloads/hsa_pvalues.tar.gz' %}">hsa_pvalues.tar.gz</a></td>
+                <td><a href="{% static 'downloads/mmu_pvalues.tar.gz' %}">mmu_pvalues.tar.gz</a></td>
+            </tr>
+            <tr>
+                <td><code>.zip</code></td>
+                <td><a href="{% static 'downloads/hsa_pvalues.zip' %}">hsa_pvalues.zip</a></td>
+                <td><a href="{% static 'downloads/mmu_pvalues.zip' %}">mmu_pvalues.zip</a></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p><strong>Example matrix:</strong></p>
+    <div class="code-box">
+             Adherens junction   Basal cell carcinoma   Focal adhesion
+hsa-miR-34a-3p      0.023                 0.122                 0.091
+hsa-miR-21-5p       0.001                 0.428                 1.000
+    </div>
+
+    <p>
+        All archives are provided in <code>.tar.gz</code> and <code>.zip</code> formats
+        for <em>Homo sapiens</em> and <em>Mus musculus</em>.
+    </p>
+</div>
+{% endblock content %}

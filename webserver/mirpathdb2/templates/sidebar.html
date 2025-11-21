@@ -8,11 +8,11 @@
 
     <!-- Center menu -->
   <ul class="topnav-menu">
-      <li><a href="{% url 'mirpathdb2:homepage' %}" class="topnav-link">Home</a></li>
-      <li><a href="#" class="topnav-link">About</a></li>
-      <li><a href="#" class="topnav-link">Documentation</a></li>
-      <li><a href="{% url 'downloadsapp:downloads' %}" class="topnav-link">Download</a></li>
-      <li><a href="#" class="topnav-link">Tutorial</a></li>
+      <li class="{% if request.resolver_match.url_name == 'homepage' %}active{% endif %}"><a href="{% url 'mirpathdb2:homepage' %}" class="topnav-link">Home</a></li>
+      <li class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}"><a href="#" class="topnav-link">About</a></li>
+      <li class="{% if request.resolver_match.url_name == 'documentation' %}active{% endif %}"><a href="#" class="topnav-link">Documentation</a></li>
+      <li class="{% if request.resolver_match.url_name == 'downloads' %}active{% endif %}"><a href="{% url 'downloadsapp:downloads' %}" class="topnav-link">Download</a></li>
+      <li class="{% if request.resolver_match.url_name == 'tutorial' %}active{% endif %}"><a href="#" class="topnav-link">Tutorial</a></li>
   </ul>
 
     <!-- Right section -->
@@ -36,19 +36,19 @@
   <!--<img src="{% static '#' %}" alt="logo" id="main_logo" style="max-width:160px;display:block;margin-bottom:12px;">-->
 <div class="sidebar-top">  
   <h2>
-    <a style="width:180px;height:60px;color:rgba(26, 26, 26, 0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;" href="{% url 'mirpathdb2:homepage' %}"class="nav-link">
+    <img src="{% static 'images/mirpathdb2.0.png' %}" alt="mirpathdb2-logo" style="width:200px;height:auto;display:block;margin-bottom:8px;">
+    <!--<a style="width:180px;height:60px;color:rgba(26, 26, 26, 0.6);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue', sans-serif;font-size:36px;letter-spacing:2px;margin:0;" href="{% url 'mirpathdb2:homepage' %}"class="nav-link">
       miRPathDB2
-    </a>
+    </a>-->
   </h2>
 
 
     <nav style="margin-top:8px;">
       <ul style="list-style:none;padding:0;margin:0;">
-        <li style="margin:8px 0;"><a href="{% url 'mirpathdb2:homepage' %}" class="nav-link"> Overview</a></li>
-        <li style="margin:8px 0;"><a href="{% url 'downloadsapp:downloads' %}" class="nav-link"> Download</a></li>
-        <li style="margin:8px 0;"><a href="{%url 'database:mirna_page'%}" class="nav-link"> miRNAs</a></li>
-        <li style="margin:8px 0;"><a href="{%url 'database:pathway_page'%}" class="nav-link">Pathways</a></li>
-        <li style="margin:8px 0;"><a href="{%url 'heatmap:heatmap_page'%}" class="nav-link">Heatmaps for pathways databases</a></li>
+        <li style="margin:8px 0;" class="{% if request.resolver_match.url_name == 'homepage' %}active{% endif %}"><a href="{% url 'mirpathdb2:homepage' %}" class="nav-link"> Overview</a></li>
+        <li style="margin:8px 0;" class="{% if request.resolver_match.url_name == 'mirna_page' %}active{% endif %}"><a href="{%url 'database:mirna_page'%}" class="nav-link"> miRNAs</a></li>
+        <li style="margin:8px 0;" class="{% if request.resolver_match.url_name == 'pathway_page' %}active{% endif %}"><a href="{%url 'database:pathway_page'%}" class="nav-link">Pathways</a></li>
+        <li style="margin:8px 0;" class="{% if request.resolver_match.url_name == 'heatmap_page' %}active{% endif %}"><a href="{%url 'heatmap:heatmap_page'%}" class="nav-link">Heatmaps for pathways databases</a></li>
         <!--
         <li style="margin:8px 0;"><a href="#" class="nav-link">🔎 Search</a></li>
         <li style="margin:8px 0;"><a href="#" class="nav-link">🎓 Tutorial</a></li>
