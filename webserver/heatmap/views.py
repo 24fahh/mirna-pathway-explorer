@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from django.db.models import Sum
 
-from database.models import mirna, pathway, SourceDatabase, SourceEntry
+from database.models import mirna, pathway, SourceDatabase
 
 
 # Which numeric field do we want to show in the heatmap?

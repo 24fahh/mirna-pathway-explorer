@@ -27,8 +27,9 @@ services:
     
 
     environment:
-      - DATA_DIR=/app/data  #pass to django
-
+      - DATA_DIR=/large_data  #pass to django
+      - DATABASE_URL=postgres://vIbXBjGvzsrTwIRtPOawowAHNcJLVCDC:jGERrRBYdy4wmE7vS3ewzgRoEnWHCoNnc1zsCDT0IzQb7UFa5TPPAVxbJD4kkiD1@postgres:5432/mirpathdb2
+      - CELERY_BROKER_URL=redis://redis:6379/0
 
   postgres:
     build:

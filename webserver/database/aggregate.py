@@ -1,97 +1,158 @@
-# database/aggregate.py
-from django.db.models import Sum
-from .models import SourceEntry, mirna as MirnaModel, pathway as PathwayModel
+import ijson
+import logging
+from django.db import transaction
+from .models import (
+    SourceDatabase, 
+    mirna as MirnaModel, 
+    pathway as PathwayModel,
+    mirna_target,
+    mirna_significant_interaction
+)
 
+logger = logging.getLogger(__name__)
 
-def rebuild_aggregates():
-    # ---- MIRNA totals across ALL databases ----
-    agg_m = SourceEntry.objects.values("mirna_str").annotate(
-        pred_i=Sum("predicted_intersection"),
-        pred_u=Sum("predicted_union"),
-        weak=Sum("weak_experimental_evidence"),
-        strong=Sum("strong_experimental_evidence"),
-        anye=Sum("any_experimental_evidence"),
-    )
-    existing_m = {m.mirna: m for m in MirnaModel.objects.all()}
-    create_m, update_m = [], []
-    for a in agg_m:
-        nm = a["mirna_str"]
-        obj = existing_m.get(nm) or MirnaModel(mirna=nm)
-        obj.predicted_intersection = a["pred_i"] or 0
-        obj.predicted_union = a["pred_u"] or 0
-        obj.weak_experimental_evidence = a["weak"] or 0
-        obj.strong_experimental_evidence = a["strong"] or 0
-        obj.any_experimental_evidence = a["anye"] or 0
-        (update_m if obj.pk else create_m).append(obj)
-    if create_m:
-        MirnaModel.objects.bulk_create(create_m, batch_size=1000)
-    if update_m:
-        MirnaModel.objects.bulk_update(
-            update_m,
-            [
-                "predicted_intersection",
-                "predicted_union",
-                "weak_experimental_evidence",
-                "strong_experimental_evidence",
-                "any_experimental_evidence",
-            ],
-            batch_size=1000,
+def get_db_cache(cache, db_name):
+    """Local cache helper to avoid SQL hits for SourceDatabase IDs."""
+    if not db_name:
+        db_name = "Unknown"
+    if db_name not in cache:
+        obj, _ = SourceDatabase.objects.get_or_create(name=db_name)
+        cache[db_name] = obj
+    return cache[db_name]
+
+# -------------------------------------------------------------------
+# 1. Main miRNA Table Loader (Section 2.2)
+# -------------------------------------------------------------------
+def load_mirna_main(f):
+    """Accepts a file stream 'f' from a ZIP or disk."""
+    db_cache = {}
+    chunk = []
+    total = 0
+
+    # ijson.items streams the JSON 'item' by 'item'
+    items = ijson.items(f, 'item')
+    for item in items:
+        db_obj = get_db_cache(db_cache, item.get('database'))
+        
+        obj = MirnaModel(
+            mirna=item.get('mirna'),
+            name=item.get('name'),
+            database=db_obj,
+            prediction_intersection=item.get('prediction_intersection', 0),
+            prediction_union=item.get('prediction_union', 0),
+            validated_miRTarBase_all=item.get('validated_miRTarBase_all', 0),
+            validated_miRTarBase_strong=item.get('validated_miRTarBase_strong', 0)
         )
+        chunk.append(obj)
 
-    # ---- PATHWAY totals per (DB, pathway_str) ----
-    # In SourceEntry the FK is ALWAYS 'database' -> use 'database_id' here.
-    agg_p = SourceEntry.objects.values("database_id", "pathway_str").annotate(
-        pred_i=Sum("predicted_intersection"),
-        pred_u=Sum("predicted_union"),
-        weak=Sum("weak_experimental_evidence"),
-        strong=Sum("strong_experimental_evidence"),
-        anye=Sum("any_experimental_evidence"),
-    )
+        if len(chunk) >= 1000:
+            MirnaModel.objects.bulk_create(chunk, ignore_conflicts=True)
+            total += len(chunk)
+            chunk = []
 
-    # For the PATHWAY model, the FK could be 'database' (new) or 'Database' (legacy).
-    p_field_names = {f.name for f in PathwayModel._meta.get_fields()}
-    p_fk = (
-        "database"
-        if "database" in p_field_names
-        else ("Database" if "Database" in p_field_names else None)
-    )
-    if p_fk is None:
-        raise RuntimeError(
-            "pathway model must have a FK named 'database' (or legacy 'Database')."
+    if chunk:
+        MirnaModel.objects.bulk_create(chunk, ignore_conflicts=True)
+        total += len(chunk)
+    return total
+
+# -------------------------------------------------------------------
+# 2. Main Pathway Table Loader (Section 4.1)
+# -------------------------------------------------------------------
+def load_pathway_main(f):
+    db_cache = {}
+    chunk = []
+    total = 0
+
+    items = ijson.items(f, 'item')
+    for item in items:
+        db_obj = get_db_cache(db_cache, item.get('database'))
+        
+        obj = PathwayModel(
+            name=item.get('name'),
+            database=db_obj,
+            prediction_intersection=item.get('prediction_intersection', 0),
+            prediction_union=item.get('prediction_union', 0),
+            validated_miRTarBase_all=item.get('validated_miRTarBase_all', 0),
+            validated_miRTarBase_strong=item.get('validated_miRTarBase_strong', 0)
         )
-    p_fk_id = f"{p_fk}_id"  # e.g. 'database_id' or 'Database_id'
+        chunk.append(obj)
 
-    existing = {(getattr(p, p_fk_id), p.Pathway): p for p in PathwayModel.objects.all()}
-    create_p, update_p = [], []
-    for a in agg_p:
-        db_id = a["database_id"]  # from SourceEntry (always this)
-        pw = a["pathway_str"]
-        key = (db_id, pw)
+        if len(chunk) >= 1000:
+            PathwayModel.objects.bulk_create(chunk, ignore_conflicts=True)
+            total += len(chunk)
+            chunk = []
 
-        obj = existing.get(key)
-        if obj is None:
-            kwargs = {p_fk_id: db_id, "Pathway": pw}
-            obj = PathwayModel(**kwargs)
+    if chunk:
+        PathwayModel.objects.bulk_create(chunk, ignore_conflicts=True)
+        total += len(chunk)
+    return total
 
-        obj.predicted_intersection = a["pred_i"] or 0
-        obj.predicted_union = a["pred_u"] or 0
-        obj.weak_experimental_evidence = a["weak"] or 0
-        obj.strong_experimental_evidence = a["strong"] or 0
-        obj.any_experimental_evidence = a["anye"] or 0
+# -------------------------------------------------------------------
+# 3. miRNA Targets Loader (Section 3.1)
+# -------------------------------------------------------------------
+def load_mirna_targets(f, mirna_name):
+    """Loads a specific target JSON for a single miRNA name."""
+    chunk = []
+    items = ijson.items(f, 'item')
+    for item in items:
+        # Determine evidence string during import for high-speed views
+        ev_parts = []
+        if item.get('miRTarBase_strong'): ev_parts.append("Strong Experimental")
+        elif item.get('miRTarBase_all'): ev_parts.append("Weak Experimental")
+        if item.get('intersection'): ev_parts.append("Predicted (Int)")
+        elif item.get('union'): ev_parts.append("Predicted (Union)")
+        
+        evidence_str = " / ".join(ev_parts) if ev_parts else "Predicted"
 
-        (update_p if obj.pk else create_p).append(obj)
-
-    if create_p:
-        PathwayModel.objects.bulk_create(create_p, batch_size=1000)
-    if update_p:
-        PathwayModel.objects.bulk_update(
-            update_p,
-            [
-                "predicted_intersection",
-                "predicted_union",
-                "weak_experimental_evidence",
-                "strong_experimental_evidence",
-                "any_experimental_evidence",
-            ],
-            batch_size=1000,
+        obj = mirna_target(
+            mirna_str=mirna_name,
+            target=item.get('target'),
+            evidence=evidence_str
         )
+        chunk.append(obj)
+        
+        if len(chunk) >= 1000:
+            mirna_target.objects.bulk_create(chunk)
+            chunk = []
+    
+    if chunk:
+        mirna_target.objects.bulk_create(chunk)
+
+# -------------------------------------------------------------------
+# 4. Significant Interactions Loader (Sections 3.3 & 5.1)
+# -------------------------------------------------------------------
+def load_significant_interactions_chunked(f):
+    """Combined loader for miRNA and Pathway detailed views."""
+    chunk = []
+    total = 0
+    items = ijson.items(f, 'item')
+    for item in items:
+        # Extract pathway name from possible nested 'reference' field
+        p_name = item.get('name')
+        if not p_name and 'reference' in item:
+            import json
+            ref = item['reference']
+            ref_data = json.loads(ref) if isinstance(ref, str) else ref
+            p_name = ref_data.get('name', 'Unknown')
+
+        obj = mirna_significant_interaction(
+            mirna_str=item.get('mirna'),
+            pathway_str=p_name,
+            database_str=item.get('database', 'Unknown'),
+            evidence=item.get('evidence', 'Significant'),
+            hits=item.get('hits', 0),
+            expected_hits=item.get('expected-hits', 0.0),
+            p_value=item.get('p-value', 1.0),
+            targets=item.get('targets', '')
+        )
+        chunk.append(obj)
+
+        if len(chunk) >= 1000:
+            mirna_significant_interaction.objects.bulk_create(chunk, ignore_conflicts=True)
+            total += len(chunk)
+            chunk = []
+
+    if chunk:
+        mirna_significant_interaction.objects.bulk_create(chunk, ignore_conflicts=True)
+        total += len(chunk)
+    return total

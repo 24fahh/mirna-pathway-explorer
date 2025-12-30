@@ -323,4 +323,4 @@ mirpathdb2/media/
 .pytest_cache/
 
 ### the data folder 
-real data/
+data/

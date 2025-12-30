@@ -1,8 +1,8 @@
 # views.py
 from django.http import JsonResponse
 from django.shortcuts import render
-from .models import mirna, pathway , SourceDatabase
-from django.db.models import Q
+from .models import mirna, pathway 
+from django.db.models import Q, F
 
 # --- add imports ---
 import csv
@@ -17,255 +17,231 @@ from reportlab.platypus import (
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 
-# Columns we expose to the table (must match your model field names)
+# __________________________________________________________________________________________________________________
+# miRNA Section: (Your current logic, finalized)
+
 mirna_TABLE_COLUMNS = [
     "mirna",
-    "predicted_intersection",
-    "predicted_union",
-    "weak_experimental_evidence",
-    "strong_experimental_evidence",
-    "any_experimental_evidence",
+    "prediction_intersection",
+    "prediction_union",
+    "validated_miRTarBase_all",
+    "validated_miRTarBase_strong",
 ]
-ALLOWED_SORTS = set(mirna_TABLE_COLUMNS)
-
 
 def mirna_page(request):
-    # If you don't use headers in the template, you can delete this view body
     headers = [
         ["mirna", "miRNA"],
-        ["predicted_intersection", "predicted - intersection"],
-        ["predicted_union", "predicted - union"],
-        ["weak_experimental_evidence", "weak experimental evidence"],
-        ["strong_experimental_evidence", "strong experimental evidence"],
-        ["any_experimental_evidence", "any experimental evidence"],
+        ["prediction_intersection", "Prediction - Intersection"],
+        ["prediction_union", "Prediction - Union"],
+        ["weak_experimental_evidence", "Weak Experimental Evidence"],
+        ["strong_experimental_evidence", "Strong Experimental Evidence"],
+        ["any_experimental_evidence", "Any Experimental Evidence"],
     ]
     return render(request, "mirna_page.html", {"headers": headers})
 
-
 def _parse_ordering_from_datatables_mirna(request):
-    """Map DT's order[0][column]/dir to a safe Django order_by field."""
     sort_field = "mirna"
     sort_dir = "desc"
-
     col_idx = request.GET.get("order[0][column]")
     dir_ = request.GET.get("order[0][dir]")
-
+    
     if col_idx and col_idx.isdigit():
         idx = int(col_idx)
-        if 0 <= idx < len(mirna_TABLE_COLUMNS):
-            candidate = mirna_TABLE_COLUMNS[idx]
-            if candidate in ALLOWED_SORTS:
-                sort_field = candidate
-
-    if dir_ in ("asc", "desc"):
-        sort_dir = dir_
-
+        mapping = {
+            0: "mirna",
+            1: "prediction_intersection",
+            2: "prediction_union",
+            3: "weak_calculated", # Matches the annotation
+            4: "validated_miRTarBase_strong",
+            5: "validated_miRTarBase_all",
+        }
+        sort_field = mapping.get(idx, "mirna")
+    
+    if dir_ in ("asc", "desc"): sort_dir = dir_
     return f"-{sort_field}" if sort_dir == "desc" else sort_field
 
-
-def mirna_api(request):
-    # DataTables control params
-    def _int(qs_key, default):
-        try:
-            return int(request.GET.get(qs_key, str(default)))
-        except (TypeError, ValueError):
-            return default
-
-    draw = _int("draw", 1)
-    start = _int("start", 0)
-    length = _int("length", 20)
-    #length = max(1, min(200, length))  # safety cap
-
-    qs = mirna.objects.all()
-    records_total = qs.count()
-
-    # --- Global search (DataTables built-in box) ---
-    # Only apply to "mirna"
-    term = (request.GET.get("search[value]") or "").strip()
-    if term:
-        qs = qs.filter(mirna__icontains=term)
-
-    records_filtered = qs.count()
-
-    # Ordering & paging
-    ordering = _parse_ordering_from_datatables_mirna(request)
-    qs = qs.order_by(ordering)
-    rows = qs.values(*mirna_TABLE_COLUMNS)[start : start + length]
-
-    # Serialize rows (format created_at)
-    data = []
-    for obj in rows:
-        item = dict(obj)
-        data.append(item)
-
-    return JsonResponse(
-        {
-            "draw": draw,
-            "recordsTotal": records_total,
-            "recordsFiltered": records_filtered,
-            "data": data,
-        }
-    )
-
-
-### export view for mirna table:
-
-# Keep your TABLE_COLUMNS and _parse_ordering_from_datatables
 def _filtered_ordered_queryset_mirna(request):
-    qs = mirna.objects.all()
+    qs = mirna.objects.annotate(
+        weak_calculated=F('validated_miRTarBase_all') - F('validated_miRTarBase_strong')
+    )
     term = (request.GET.get("search[value]") or "").strip()
     if term:
         qs = qs.filter(mirna__icontains=term)
     ordering = _parse_ordering_from_datatables_mirna(request)
     return qs.order_by(ordering)
 
+def mirna_api(request):
+    draw = int(request.GET.get("draw", 1))
+    start = int(request.GET.get("start", 0))
+    length = int(request.GET.get("length", 20))
+    
+    qs = _filtered_ordered_queryset_mirna(request)
+    records_total = mirna.objects.count()
+    records_filtered = qs.count()
+    
+    rows = qs.values(*mirna_TABLE_COLUMNS, "weak_calculated")[start : start + length]
+    
+    data = []
+    for obj in rows:
+        data.append({
+            "mirna": obj["mirna"],
+            "prediction_intersection": obj["prediction_intersection"],
+            "prediction_union": obj["prediction_union"],
+            "weak_experimental_evidence": obj["weak_calculated"],
+            "strong_experimental_evidence": obj["validated_miRTarBase_strong"],
+            "any_experimental_evidence": obj["validated_miRTarBase_all"],
+        })
+    
+    return JsonResponse({"draw": draw, "recordsTotal": records_total, "recordsFiltered": records_filtered, "data": data})
 
 def mirna_export(request):
     qs = _filtered_ordered_queryset_mirna(request)
+    all_data = qs.values(*mirna_TABLE_COLUMNS, "weak_calculated")
+    
+    export_data_list = []
+    for obj in all_data:
+        export_data_list.append({
+            "mirna": obj["mirna"],
+            "prediction_intersection": obj["prediction_intersection"],
+            "prediction_union": obj["prediction_union"],
+            "weak_experimental_evidence": obj["weak_calculated"],
+            "strong_experimental_evidence": obj["validated_miRTarBase_strong"],
+            "any_experimental_evidence": obj["validated_miRTarBase_all"],
+        })
+    
+    headers = [["mirna", "miRNA"], ["prediction_intersection", "Prediction Intersection"], ["prediction_union", "Prediction Union"], ["weak_experimental_evidence", "Weak Experimental Evidence"], ["strong_experimental_evidence", "Strong Experimental Evidence"], ["any_experimental_evidence", "Any Experimental Evidence"]]
+    return export_data(request, export_data_list, headers, filename="mirna_table")
 
-    headers = [
-        ["mirna", "miRNA"],
-        ["predicted_intersection", "predicted intersection"],
-        ["predicted_union", "predicted union"],
-        ["weak_experimental_evidence", "weak experimental evidence"],
-        ["strong_experimental_evidence", "strong experimental evidence"],
-        ["any_experimental_evidence", "any experimental evidence"],
-    ]
-    return export_data(request, qs, headers, filename="mirna_table")
 # __________________________________________________________________________________________________________________
-# Pathways views:
+# Pathways Section: (Updated to match the MiRNA style)
 
-# Columns we expose to the table (must match your model field names)
 pathway_TABLE_COLUMNS = [
-    "Database__name",
-    "Pathway",
-    "predicted_intersection",
-    "predicted_union",
-    "weak_experimental_evidence",
-    "strong_experimental_evidence",
-    "any_experimental_evidence",
+    "database__name",
+    "name",
+    "prediction_intersection",
+    "prediction_union",
+    "validated_miRTarBase_all",
+    "validated_miRTarBase_strong",
 ]
-ALLOWED_SORTS = set(pathway_TABLE_COLUMNS)
-
 
 def pathway_page(request):
     headers = [
-        ["Database__name", "database"],
-        ["Pathway", "pathway"],
-        ["predicted_intersection", "predicted - intersection"],
-        ["predicted_union", "predicted - union"],        
-        ["weak_experimental_evidence", "weak experimental evidence"],
-        ["strong_experimental_evidence", "strong experimental evidence"],
-        ["any_experimental_evidence", "any experimental evidence"],
+        ["database", "Database"],
+        ["name", "Pathway"],
+        ["prediction_intersection", "Prediction - Intersection"],
+        ["prediction_union", "Prediction - Union"],        
+        ["weak_experimental_evidence", "Weak Experimental Evidence"],
+        ["strong_experimental_evidence", "Strong Experimental Evidence"],
+        ["any_experimental_evidence", "Any Experimental Evidence"],
     ]
     return render(request, "pathway_page.html", {"headers": headers})
 
-
 def _parse_ordering_from_datatables_pathway(request):
-    """Map DT's order[0][column]/dir to a safe Django order_by field."""
-    sort_field = "Pathway"
+    sort_field = "name"
     sort_dir = "desc"
-
     col_idx = request.GET.get("order[0][column]")
     dir_ = request.GET.get("order[0][dir]")
-
+    
     if col_idx and col_idx.isdigit():
         idx = int(col_idx)
-        if 0 <= idx < len(pathway_TABLE_COLUMNS):
-            candidate = pathway_TABLE_COLUMNS[idx]
-            if candidate in ALLOWED_SORTS:
-                sort_field = candidate
-
-    if dir_ in ("asc", "desc"):
-        sort_dir = dir_
-
+        mapping = {
+            0: "database__name",
+            1: "name",
+            2: "prediction_intersection",
+            3: "prediction_union",
+            4: "weak_calculated",  # Updated for accuracy
+            5: "validated_miRTarBase_strong",
+            6: "validated_miRTarBase_all",
+        }
+        sort_field = mapping.get(idx, "name")
+    
+    if dir_ in ("asc", "desc"): sort_dir = dir_
     return f"-{sort_field}" if sort_dir == "desc" else sort_field
 
-
-def pathway_api(request):
-    # DataTables control params
-    def _int(qs_key, default):
-        try:
-            return int(request.GET.get(qs_key, str(default)))
-        except (TypeError, ValueError):
-            return default
-
-    draw = _int("draw", 1)
-    start = _int("start", 0)
-    length = _int("length", 20)
-
-    qs = qs = pathway.objects.select_related("Database").all()
-    records_total = qs.count()
-
-    # --- Global search (DataTables built-in box) ---
-    #  apply to "Pathway" and "Database"
-    term = (request.GET.get("search[value]") or "").strip()
-    if term:
-        qs = qs.filter(Q(Pathway__icontains=term) | Q(Database__name__icontains=term))
-
-    records_filtered = qs.count()
-
-    # Ordering & paging
-    ordering = _parse_ordering_from_datatables_pathway(request)
-    qs = qs.order_by(ordering)
-    rows = qs.values(*pathway_TABLE_COLUMNS)[start : start + length]
-
-    # Serialize rows (format created_at)
-    data = []
-    for obj in rows:
-        item = dict(obj)
-        # rename the key for frontend
-        if "Database__name" in item:
-            item["Database"] = item.pop("Database__name")
-        data.append(item)
-
-    return JsonResponse(
-        {
-            "draw": draw,
-            "recordsTotal": records_total,
-            "recordsFiltered": records_filtered,
-            "data": data,
-        }
-    )
-
-
-### export view for pathway table:
-
-# Keep your TABLE_COLUMNS and _parse_ordering_from_datatables
 def _filtered_ordered_queryset_pathway(request):
-    qs = pathway.objects.all()
+    # Added Annotation here to keep it consistent with MiRNA
+    qs = pathway.objects.select_related("database").annotate(
+        weak_calculated=F('validated_miRTarBase_all') - F('validated_miRTarBase_strong')
+    )
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(Q(Pathway__icontains=term) | Q(Database__name__icontains=term))
+        qs = qs.filter(Q(name__icontains=term) | Q(database__name__icontains=term))
     ordering = _parse_ordering_from_datatables_pathway(request)
     return qs.order_by(ordering)
 
+def pathway_api(request):
+    draw = int(request.GET.get("draw", 1))
+    start = int(request.GET.get("start", 0))
+    length = int(request.GET.get("length", 20))
+    
+    qs = _filtered_ordered_queryset_pathway(request)
+    records_total = pathway.objects.count()
+    records_filtered = qs.count()
+    
+    rows = qs.values(*pathway_TABLE_COLUMNS, "weak_calculated")[start : start + length]
+    
+    data = []
+    for obj in rows:
+        data.append({
+            "database": obj["database__name"],
+            "name": obj["name"],
+            "prediction_intersection": obj["prediction_intersection"],
+            "prediction_union": obj["prediction_union"],
+            "weak_experimental_evidence": obj["weak_calculated"], # Accurate value
+            "strong_experimental_evidence": obj["validated_miRTarBase_strong"],
+            "any_experimental_evidence": obj["validated_miRTarBase_all"],
+        })
+    
+    return JsonResponse({"draw": draw, "recordsTotal": records_total, "recordsFiltered": records_filtered, "data": data})
 
 def pathway_export(request):
     qs = _filtered_ordered_queryset_pathway(request)
-
-    headers = [
-        ["Database__name", "Database"],
-        ["Pathway", "Pathway"],
-        ["predicted_intersection", "Predicted intersection"],
-        ["predicted_union", "Predicted union"],
-        ["weak_experimental_evidence", "Weak experimental evidence"],
-        ["strong_experimental_evidence", "Strong experimental evidence"],
-        ["any_experimental_evidence", "Any experimental evidence"],
-    ]
-    return export_data(request, qs, headers, filename="pathway_table")
+    all_data = qs.values(*pathway_TABLE_COLUMNS, "weak_calculated")
+    
+    export_data_list = []
+    for obj in all_data:
+        export_data_list.append({
+            "database": obj["database__name"],
+            "name": obj["name"],
+            "prediction_intersection": obj["prediction_intersection"],
+            "prediction_union": obj["prediction_union"],
+            "weak_experimental_evidence": obj["weak_calculated"],
+            "strong_experimental_evidence": obj["validated_miRTarBase_strong"],
+            "any_experimental_evidence": obj["validated_miRTarBase_all"],
+        })
+    
+    headers = [["database", "Database"], ["name", "Pathway"], ["prediction_intersection", "Prediction Intersection"], ["prediction_union", "Prediction Union"], ["weak_experimental_evidence", "Weak Experimental Evidence"], ["strong_experimental_evidence", "Strong Experimental Evidence"], ["any_experimental_evidence", "Any Experimental Evidence"]]
+    return export_data(request, export_data_list, headers, filename="pathway_table")
 
 
 # ________________________________________________________________________________________________________________
 # export data
 
 
-def export_data(request, qs, headers, filename):
+def export_data(request, data_source, headers, filename):
+    """
+    Export data to CSV, Excel, or PDF.
+    
+    Args:
+        data_source: Either a QuerySet or a list of dictionaries
+        headers: List of [field_name, display_label] pairs
+        filename: Base filename for the export
+    """
     fmt = request.GET.get("format", "csv").lower()
     col_names = [h[0] for h in headers]
     col_labels = [h[1] for h in headers]
-    rows = list(qs.values_list(*col_names))
-
+    
+    # Handle both QuerySet and list of dicts
+    if hasattr(data_source, 'values_list'):
+        # It's a QuerySet
+        rows = list(data_source.values_list(*col_names))
+    else:
+        # It's a list of dictionaries
+        rows = []
+        for item in data_source:
+            row = [item.get(col, '') for col in col_names]
+            rows.append(row)
+    
     if fmt == "csv":
         sio = StringIO()
         w = csv.writer(sio)
@@ -275,7 +251,7 @@ def export_data(request, qs, headers, filename):
         resp = HttpResponse(sio.getvalue(), content_type="text/csv")
         resp["Content-Disposition"] = f'attachment; filename="{filename}.csv"'
         return resp
-
+    
     if fmt in ("xlsx", "excel"):
         wb = Workbook()
         ws = wb.active
@@ -290,7 +266,7 @@ def export_data(request, qs, headers, filename):
         )
         resp["Content-Disposition"] = f'attachment; filename="{filename}.xlsx"'
         return resp
-
+    
     if fmt == "pdf":
         bio = BytesIO()
         doc = SimpleDocTemplate(
@@ -327,5 +303,5 @@ def export_data(request, qs, headers, filename):
         resp = HttpResponse(bio.getvalue(), content_type="application/pdf")
         resp["Content-Disposition"] = f'attachment; filename="{filename}.pdf"'
         return resp
-
+    
     return HttpResponse("Unsupported format", status=400)

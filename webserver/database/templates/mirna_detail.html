@@ -3,106 +3,134 @@
 
 {% block css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+<style>
+    /* Style to handle the long list of target genes in the pathway table */
+    .scrollable-targets {
+        max-height: 100px;
+        overflow-y: auto;
+        font-size: 0.85em;
+        line-height: 1.2;
+        display: block;
+        min-width: 200px;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<h2>{{ object.mirna }}</h2>
+<h1 class="page-title">{{ object.name }}</h1> <!-- Using display name -->
 
-<h3>Additional information</h3>
-<p>Here you can find additional information about {{object.mirna }}:</p>
-
-<ul>
-    <li>General information: 
-        <a href="https://www.mirbase.org/{{ object.mirna }}" target="_blank">miRBase</a>
-    </li>
-    <li>Tissue information:
-        <a href="https://www.tissueatlas.org/" target="_blank">TissueAtlas</a>
-    </li>
-    <li>Network representation of miRNA and target genes:
-        <a href="https://ccb-mirtargetlink.org/human" target="_blank">miRTargetLink Human</a>
-    </li>
-</ul>
-
-<hr>
-
-<h3>Targets</h3>
-<p>
-In this table all targets of {{ object.mirna }} are shown for the different confidence levels.
-</p>
-
-<table id="targets_table" class="display compact" style="width:100%">
-    <thead>
-        <tr>
-            <th>Target</th>
-            <th>Evidence</th>
-        </tr>
-    </thead>
-</table>
+<div class="card mb-4">
+    <div class="card-body">
+        <h3>Additional information</h3>
+        <p>External resources for <strong>{{ object.mirna }}</strong>:</p>
+        <ul class="list-inline">
+            <li class="list-inline-item">
+                <a href="https://www.mirbase.org/search/results/?query={{ object.mirna }}" target="_blank" class="btn btn-outline-primary btn-sm">miRBase</a>
+            </li>
+            <li class="list-inline-item">
+                <a href="https://www.tissueatlas.org/" target="_blank" class="btn btn-outline-primary btn-sm">TissueAtlas</a>
+            </li>
+            <li class="list-inline-item">
+                <a href="https://ccb-mirtargetlink.org/human" target="_blank" class="btn btn-outline-primary btn-sm">miRTargetLink</a>
+            </li>
+        </ul>
+    </div>
+</div>
 
 <hr>
 
-<h3>Significant pathways</h3>
-<p>
-In this table pathways are listed that contain significantly more targets of {{ mirna.name }} 
-than expected by chance.
-</p>
+<div class="table-section">
+    <h3>3.1 miRNA Targets</h3>
+    <p class="text-muted">Direct target genes and their associated evidence levels.</p>
+    <table id="targets_table" class="display nice-dt compact" style="width:100%">
+        <thead>
+            <tr>
+                <th>Target Gene</th>
+                <th>Evidence Level</th>
+            </tr>
+        </thead>
+    </table>
+</div>
 
-<table id="pathways_table" class="display compact" style="width:100%">
-    <thead>
-        <tr>
-            <th>Database</th>
-            <th>Pathway</th>
-            <th>Evidence</th>
-            <th>Hits</th>
-            <th>Expected hits</th>
-            <th>P-value</th>
-            <th>Targets</th>
-        </tr>
-    </thead>
-</table>
+<hr>
 
+<div class="table-section">
+    <h3>3.3 Significant Pathways</h3>
+    <p class="text-muted">Pathways significantly enriched with targets of this miRNA.</p>
+    <table id="pathways_table" class="display nice-dt compact" style="width:100%">
+        <thead>
+            <tr>
+                <th>Database</th>
+                <th>Pathway</th>
+                <th>Evidence</th>
+                <th>Hits</th>
+                <th>Expected</th>
+                <th>P-value</th>
+                <th>Target Genes</th>
+            </tr>
+        </thead>
+    </table>
+</div>
 {% endblock %}
 
-{% block scripts %}
+{% block javascript %} <!-- Note: Changed from 'scripts' to 'javascript' to match your base.html style -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    // We use object.mirna (the ID like m-19911) for API lookups
+    const mirnaId = "{{ object.mirna }}";
+    
     // -----------------------------
-    // Targets Table
+    // 3.1 Targets Table
     // -----------------------------
     new DataTable('#targets_table', {
         serverSide: true,
         processing: true,
-        ajax: "{% url 'database:mirna_targets_api' mirna.name %}",
+        ajax: `/database/api/mirna/${mirnaId}/targets/`, // Update to match your actual URL pattern
         columns: [
             { data: "target" },
             { data: "evidence" }
         ],
-        pageLength: 5,
+        pageLength: 10,
     });
 
     // -----------------------------
-    // Significant Pathways Table
+    // 3.3 Significant Pathways Table
     // -----------------------------
     new DataTable('#pathways_table', {
         serverSide: true,
         processing: true,
-        ajax: "{% url 'database:mirna_pathways_api' mirna.name %}",
+        ajax: `/database/api/mirna/${mirnaId}/pathways/`, 
         columns: [
             { data: "database" },
-            { data: "pathway",
-              render: function(data, type, row) {
-                return `<a href="/pathways/${data}/">${data}</a>`;
-              }
+            { 
+                data: "pathway",
+                render: function(data, type, row) {
+                    // Links to the pathway detailed view
+                    return `<a href="/database/pathway/${encodeURIComponent(data)}/">${data}</a>`;
+                }
             },
             { data: "evidence" },
             { data: "hits" },
-            { data: "expected" },
-            { data: "pvalue" },
-            { data: "targets" }
+            { data: "expected_hits" }, // FIXED: Matched to view key
+            { 
+                data: "p_value",       // FIXED: Matched to view key
+                render: function(data) {
+                    return data.toExponential(3); // Bioinfo standard: 1.23e-4
+                }
+            },
+            { 
+                data: "targets",
+                render: function(data) {
+                    // Makes the long gene list scrollable
+                    return `<span class="scrollable-targets">${data}</span>`;
+                }
+            }
         ],
-        pageLength: 5,
+        order: [[5, 'asc']], // Default sort by P-value (column 5)
+        pageLength: 10,
     });
 });
 </script>

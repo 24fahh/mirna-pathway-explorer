@@ -4,29 +4,40 @@
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
+  <style>
+    /* Consistent UI for gene lists */
+    .scrollable-targets {
+        max-height: 80px;
+        overflow-y: auto;
+        font-size: 0.85em;
+        line-height: 1.2;
+        display: block;
+        min-width: 200px;
+    }
+  </style>
 {% endblock %}
 
 {% block content %}
-  <h1 class="page-title">{{ pathway.Pathway }}</h1>
-  <p>miRNAs that are significantly enriched for this pathway</p>
+  <!-- Use 'pathway.name' to match our refined model field -->
+  <h1 class="page-title">Pathway: {{ pathway.name }}</h1> 
+  <p class="text-muted">miRNAs that are significantly enriched for this pathway based on target gene distribution.</p>
 
   <div class="table-card">
     <div class="export-bar">
-      <!-- you can wire these later like other export buttons -->
       <a id="exp_csv"  class="export-btn" href="#">CSV</a>
       <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
       <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
     </div>
 
-    <table id="pathway_mirna_table" class="display nice-dt">
+    <table id="pathway_mirna_table" class="display nice-dt compact">
       <thead>
         <tr>
-        <th >miRNA</th>
-        <th >Evidence</th>
-        <th >Hits</th>
-        <th >Expected hits</th>
-        <th >p-value</th>
-        <th >Targets</th>
+          <th>miRNA</th>
+          <th>Evidence</th>
+          <th>Hits</th>
+          <th>Expected hits</th>
+          <th>p-value</th>
+          <th>Targets</th>
         </tr>
       </thead>
     </table>
@@ -40,68 +51,84 @@
 
   <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // base URL for miRNA detail links
+    // 1. Setup base URL for miRNA links
     const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace('PLACEHOLDER/', '');
+    // Ensure we use the correct pathway name for the API call
+    const pathwayName = "{{ pathway.name|escapejs }}";
 
     const dt = new DataTable('#pathway_mirna_table', {
       processing: true,
       serverSide: true,
       ajax: {
-        url: "{% url 'database:pathway_detail_api' pathway.Pathway %}",
+        // Updated to match the API view we wrote in detailedviews.py
+        url: `/database/api/pathway/${encodeURIComponent(pathwayName)}/mirnas/`,
         type: "GET"
       },
       columns: [
-        // miRNA (with link)
         {
           data: 'mirna',
           render: function (data, type, row) {
             if (type === 'display' && data) {
-              return `<a href="${mirnaDetailBase}${data}/">${data}</a>`;
+              return `<a href="${mirnaDetailBase}${data}/"><strong>${data}</strong></a>`;
             }
             return data;
           }
         },
-
-        // Evidence (e.g. "experimental (any)", "predicted (union)")
         { data: 'evidence' },
-
-        // Hits
         { data: 'hits' },
-
-        // Expected hits
         { data: 'expected_hits' },
-
-        // P-value
         {
           data: 'p_value',
           render: function (data, type, row) {
             if (data == null) return '';
-            // keep raw value for ordering/searching, format for display
             if (type === 'display') {
-              return Number(data).toExponential(2);
+                // Formatting to scientific notation for bioinfo standards
+                return Number(data).toExponential(3);
             }
             return data;
           }
         },
-
-        // Targets (long gene list)
         {
           data: 'targets',
-          render: function (targets, type, row) {
+          render: function (targets) {
             if (!targets) return '';
-            if (Array.isArray(targets)) {
-              return targets.join(', ');
-            }
-            return targets; // already a comma-separated string
+            // Wrap in scrollable span for cleaner UI
+            return `<span class="scrollable-targets">${targets}</span>`;
           }
         }
       ],
+      order: [[4, 'asc']], // Default sort by p-value
       pageLength: 10,
-      lengthMenu: [[10, 20, 50], [10, 20, 50]],
+      lengthMenu: [[10, 25, 50], [10, 25, 50]],
     });
 
-    // TODO: add export buttons if needed (like miRNA/pathway pages)
+    // 2. Export Button Logic (Completing your TODO)
+    const lCsv = document.getElementById('exp_csv');
+    const lXls = document.getElementById('exp_xlsx');
+    const lPdf = document.getElementById('exp_pdf');
+
+    function updateExportLinks() {
+        const p = new URLSearchParams();
+        const order = dt.order();
+        const searchVal = dt.search();
+
+        if (searchVal) p.set('search[value]', searchVal);
+        if (order && order.length) {
+            p.set('order[0][column]', order[0][0]);
+            p.set('order[0][dir]', order[0][1]);
+        }
+
+        const qs = p.toString();
+        // Point to your pathway detail export endpoint
+        const baseExportUrl = `/database/pathway/${encodeURIComponent(pathwayName)}/export/`;
+        
+        lCsv.href = baseExportUrl + "?" + qs + "&format=csv";
+        lXls.href = baseExportUrl + "?" + qs + "&format=xlsx";
+        lPdf.href = baseExportUrl + "?" + qs + "&format=pdf";
+    }
+
+    dt.on('draw', updateExportLinks);
+    updateExportLinks();
   });
   </script>
 {% endblock %}
-

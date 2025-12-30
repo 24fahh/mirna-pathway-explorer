@@ -16,3 +16,4 @@ dependencies:
     - reportlab>=4.0
     - pandas>=2.3.3
     - numpy>=2.3.4
+    - ijson>=3.3.0

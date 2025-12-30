@@ -1,96 +1,97 @@
 {% extends "base_database.html" %}
 {% load static %}
 {%block title%}miRNAs Table{%endblock%}
+
 {% block css %}
-  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
-  <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
+<link rel="stylesheet" href="{% static 'database/css/style.css' %}">
 {% endblock %}
 
 {% block content %}
-  <h1 class="page-title">miRNA Table</h1>
+<h1 class="page-title">miRNA Table</h1>
 
-  <div class="table-card">
-    <div class="export-bar">
-      <a id="exp_csv"  class="export-btn" href="#">CSV</a>
-      <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
-      <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
-    </div>
-    <table id="mirna_table" class="display nice-dt"  >
-      <thead>
-        <tr>
-          <th>mirna</th>
-          <th>Significant pathways (predicted - intersection)</th>
-          <th>Significant pathways (predicted - union)</th>
-          <th>Significant pathways (weak experimental evidence)</th>
-          <th>Significant pathways (strong experimental evidence)</th>
-          <th>Significant pathways (any experimental evidence)</th>
-        </tr>
-      </thead>
-    </table>
+<div class="table-card">
+  <div class="export-bar">
+    <a id="exp_csv"  class="export-btn" href="#">CSV</a>
+    <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
+    <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
   </div>
+
+  <table id="mirna_table" class="display nice-dt">
+    <thead>
+      <tr>
+        <th>miRNA</th>
+        <th>Significant pathways (Prediction - Intersection)</th>
+        <th>Significant pathways (Prediction - Union)</th>
+        <th>Significant pathways (Weak Experimental Evidence)</th>
+        <th>Significant pathways (Strong Experimental Evidence)</th>
+        <th>Significant pathways (Any Experimental Evidence)</th>
+      </tr>
+    </thead>
+  </table>
+</div>
 {% endblock %}
 
 {% block javascript %}
   {{ block.super }}
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
-
   <script>
-document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', () => {
+      // Precompute a base URL for details
+      const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", "");
 
-  // Precompute a base URL for details
-  const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", ""); //it is going to be like /database/mirna/PLACEHOLDER/
+      const dt = new DataTable('#mirna_table', {
+        processing: true,
+        serverSide: true,
+        ajax: {
+          url: "{% url 'database:mirna_api' %}",
+          type: "GET"
+        },
+        columns: [
+          { // mirna column will have link
+            data: 'mirna',
+            render: function(data, type, row) { 
+              if (type === 'display') {
+                return `<a href="${mirnaDetailBase}${data}/">${data}</a>`;
+              }
+              return data;
+            }
+          },
+          { data: 'prediction_intersection' },    // CHANGED: predicted_intersection → prediction_intersection
+          { data: 'prediction_union' },           // CHANGED: predicted_union → prediction_union
+          { data: 'weak_experimental_evidence' },
+          { data: 'strong_experimental_evidence' },
+          { data: 'any_experimental_evidence' },
+        ],
+        pageLength: 20,
+        lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
+      });
 
-  const dt = new DataTable('#mirna_table', {
-    processing: true,
-    serverSide: true,
-    ajax: {
-      url: "{% url 'database:mirna_api' %}",
-      type: "GET"
-    },
-    columns: [
-      { // mirna column will have link
-        data: 'mirna',   // string sent by your API
-        render: function(data, type, row) { 
-          if (type === 'display') {
-            return `<a href="${mirnaDetailBase}${data}/">${data}</a>`;
-          }
-          return data; // for other types, return the original data
+      // Export buttons
+      const lCsv  = document.getElementById('exp_csv');
+      const lXls  = document.getElementById('exp_xlsx');
+      const lPdf  = document.getElementById('exp_pdf');
+
+      function updateExportLinks() {
+        const p = new URLSearchParams();
+        const order = dt.order(); // [[colIdx,'asc']]
+        const searchVal = dt.search();
+
+        if (searchVal) p.set('search[value]', searchVal);
+        if (order && order.length) {
+          p.set('order[0][column]', order[0][0]);
+          p.set('order[0][dir]', order[0][1]);
         }
-      },
-      { data: 'predicted_intersection' },
-      { data: 'predicted_union' },
-      { data: 'weak_experimental_evidence' },
-      { data: 'strong_experimental_evidence' },
-      { data: 'any_experimental_evidence' },
-    ],
-    pageLength: 20,
-    lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
-  });
 
-    // Export buttons
-  const lCsv  = document.getElementById('exp_csv');
-  const lXls  = document.getElementById('exp_xlsx');
-  const lPdf  = document.getElementById('exp_pdf');
+        const qs = p.toString();
+        lCsv.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+        lXls.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+        lPdf.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+      }
 
-  function updateExportLinks() {
-    const p = new URLSearchParams();
-    const order = dt.order(); // [[colIdx,'asc']]
-    const searchVal = dt.search();
-
-    if (searchVal) p.set('search[value]', searchVal);
-    if (order && order.length) {
-      p.set('order[0][column]', order[0][0]);
-      p.set('order[0][dir]', order[0][1]);
-    }
-    const qs = p.toString();
-lCsv.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
-lXls.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
-lPdf.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
-  }
-
-  dt.on('draw', updateExportLinks);
-  updateExportLinks();
-  });
+      dt.on('draw', updateExportLinks);
+      updateExportLinks();
+    });
   </script>
 {% endblock %}
