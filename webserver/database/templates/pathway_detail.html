@@ -57,28 +57,25 @@
     // IMPORTANT: For JSON-backed pathway_detail_api, using GO id is best.
     // If your DB pathway.name is actually the GO id, great.
     // If pathway.name is a display name, the server will still match reference.name.
-    const pathwayKey = "{{ pathway.name|escapejs }}";
+   const pathwayId = "{{ pathway_id|escapejs }}";
+    const pathwayName = "{{ pathway.name|escapejs }}";
 
     // Base URL for miRNA detail links (keeps your Django route)
     const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace('PLACEHOLDER/', '');
 
     const dt = new DataTable('#pathway_mirna_table', {
       processing: true,
-      serverSide: true,
+      serverSide: false,
       ajax: {
-        // This should point to your pathway_detail_api endpoint
-        url: `/database/api/pathway/${encodeURIComponent(pathwayKey)}/mirnas/?species=${encodeURIComponent(species)}`,
-        type: "GET"
+        url: `/database/api/pathway/${encodeURIComponent(pathwayId)}/mirnas/?species=${encodeURIComponent(species)}`,
+        dataSrc: ''   // IMPORTANT: API returns a plain list
       },
       columns: [
         {
           data: 'mirna',
           render: function (data, type, row) {
             if (type === 'display' && data) {
-              // If your mirna detail page slug is NOT the same as this string (e.g. it expects m-####),
-              // then your backend should return an additional field like row.mirna_slug for correct linking.
-              const slug = row.mirna_slug ? row.mirna_slug : data;
-              return `<a href="${mirnaDetailBase}${encodeURIComponent(slug)}/?species=${encodeURIComponent(species)}"><strong>${data}</strong></a>`;
+              return `<a href="/database/mirna/${encodeURIComponent(data)}/?species=${encodeURIComponent(species)}"><strong>${data}</strong></a>`;
             }
             return data;
           }
@@ -86,16 +83,7 @@
         { data: 'evidence' },
         { data: 'hits' },
         { data: 'expected_hits' },
-        {
-          data: 'p_value',
-          render: function (data, type, row) {
-            if (data === null || data === undefined || data === "") return '';
-            const n = Number(data);
-            if (Number.isNaN(n)) return data;
-            if (type === 'display') return n.toExponential(3);
-            return n;
-          }
-        },
+        { data: 'p_value' },
         {
           data: 'targets',
           render: function (targets) {
@@ -107,6 +95,8 @@
       pageLength: 10,
       lengthMenu: [[10, 25, 50], [10, 25, 50]],
     });
+
+    
 
     // Export links: leave as-is if your export endpoint exists.
     // If you haven't implemented JSON-backed export yet, these links will 404.
@@ -129,7 +119,8 @@
       }
 
       const qs = p.toString();
-      const baseExportUrl = `/database/pathway/${encodeURIComponent(pathwayKey)}/export/`;
+      const baseExportUrl = `/database/pathway/${encodeURIComponent(pathwayId)}/export/`;
+
 
       lCsv.href = baseExportUrl + "?" + qs + "&format=csv";
       lXls.href = baseExportUrl + "?" + qs + "&format=xlsx";

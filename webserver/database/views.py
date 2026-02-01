@@ -1,6 +1,6 @@
 # views.py
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from .models import mirna, pathway 
 from django.db.models import Q, F
 
@@ -172,16 +172,15 @@ def _filtered_ordered_queryset_pathway(request):
     return qs.order_by(ordering)
 
 def pathway_api(request):
+    species = request.GET.get("species", "hsa")  # ✅ add this
+
     draw = int(request.GET.get("draw", 1))
     start = int(request.GET.get("start", 0))
     length = int(request.GET.get("length", 20))
-    
     qs = _filtered_ordered_queryset_pathway(request)
-    records_total = pathway.objects.count()
+    records_total = qs.count()
     records_filtered = qs.count()
-    
     rows = qs.values(*pathway_TABLE_COLUMNS, "weak_calculated")[start : start + length]
-    
     data = []
     for obj in rows:
         data.append({
@@ -189,12 +188,18 @@ def pathway_api(request):
             "name": obj["name"],
             "prediction_intersection": obj["prediction_intersection"],
             "prediction_union": obj["prediction_union"],
-            "weak_experimental_evidence": obj["weak_calculated"], # Accurate value
+            "weak_experimental_evidence": obj["weak_calculated"],
             "strong_experimental_evidence": obj["validated_miRTarBase_strong"],
             "any_experimental_evidence": obj["validated_miRTarBase_all"],
         })
-    
-    return JsonResponse({"draw": draw, "recordsTotal": records_total, "recordsFiltered": records_filtered, "data": data})
+
+    return JsonResponse({
+        "draw": draw,
+        "recordsTotal": records_total,
+        "recordsFiltered": records_filtered,
+        "data": data
+    })
+
 
 def pathway_export(request):
     qs = _filtered_ordered_queryset_pathway(request)

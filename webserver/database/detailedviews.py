@@ -1,11 +1,13 @@
 import json
 import re
 from pathlib import Path
-
 from django.conf import settings
 from django.http import Http404, JsonResponse
 from django.views.generic import TemplateView
-
+from django.views.decorators.http import require_GET
+from django.shortcuts import redirect
+from types import SimpleNamespace
+from django.views.generic import TemplateView
 #------------------------------------------------------------
 # SIGNIFICANT FILE HELPERS
 #------------------------------------------------------------
@@ -159,13 +161,39 @@ class MirnaDetailView(TemplateView):
         return ctx
 
 
+
+
+
 class PathwayDetailView(TemplateView):
     template_name = "pathway_detail.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["pathway_key"] = kwargs.get("name")
-        ctx["species"] = self.request.GET.get("species", "hsa")
+
+        pathway_id = kwargs["pathway_id"]
+        species = self.request.GET.get("species", "hsa")
+
+        ctx["pathway_id"] = pathway_id
+        ctx["species"] = species
+
+        display_name = pathway_id  # fallback
+
+        try:
+            base = Path(settings.FINAL_RESULTS_DIR)
+            map_file = base / "significant_by_pathway" / species / "_pathway_map.json"
+            mapping = json.loads(map_file.read_text(encoding="utf-8"))
+
+            for entries in mapping.values():
+                for e in entries:
+                    if e.get("pathway_id") == pathway_id:
+                        display_name = e.get("name")
+                        raise StopIteration
+        except StopIteration:
+            pass
+        except Exception:
+            pass
+
+        ctx["pathway"] = SimpleNamespace(name=display_name)
         return ctx
 
 
@@ -336,10 +364,108 @@ def mirna_significant_pathways_api(request, name):
         )
 
 
+
+#----------------------------------------------------------------------------
+#pathway mirnas API for helping putting pathways into ids
+#----------------------------------------------------------------------------
+
+
+
+@require_GET
+def pathway_mirnas_api(request, pathway_id: str):
+    """
+    Returns rows for the pathway detail DataTable from:
+    FINAL_RESULTS_DIR/significant_by_pathway/<species>/<SAFE_ID>.jsonl
+    """
+    species = request.GET.get("species", "hsa")
+
+    # "GO:0030857" -> "GO_0030857"
+    safe_id = pathway_id.replace(":", "_").replace("/", "_")
+
+    base = Path(settings.FINAL_RESULTS_DIR)
+    fp = base / "significant_by_pathway" / species / f"{safe_id}.jsonl"
+
+    if not fp.exists():
+        return JsonResponse([], safe=False)
+
+    rows = []
+    with fp.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                try:
+                    rows.append(json.loads(line))
+                except Exception:
+                    pass
+
+    return JsonResponse(rows, safe=False)
+
+
+
+#------------------------------------------------------------
+#redirect PATHWAY (name -> id)
+#------------------------------------------------------------
+
+
+def _load_map(species: str) -> dict:
+    base = Path(settings.FINAL_RESULTS_DIR)
+    fp = base / "significant_by_pathway" / species / "_pathway_map.json"
+    if not fp.exists():
+        return {}
+    return json.loads(fp.read_text(encoding="utf-8"))
+
+
+@require_GET
+def resolve_pathway(request):
+    name = (request.GET.get("name") or "").strip()
+    database = (request.GET.get("database") or "").strip()  # optional, can help disambiguate
+    if not name:
+        raise Http404("Missing name")
+
+    # if species is provided, use it, otherwise auto-detect
+    species_param = (request.GET.get("species") or "").strip()
+    candidates = [species_param] if species_param else ["hsa", "mmu"]
+
+    hits = []
+    for sp in candidates:
+        m = _load_map(sp)
+        v = m.get(name)
+        if v:
+            # your map values are lists
+            if isinstance(v, list):
+                for one in v:
+                    hits.append((sp, one))
+            else:
+                hits.append((sp, v))
+
+    if not hits:
+        raise Http404(f"No pathway found for name: {name}")
+
+    # If it exists in exactly one species → choose it
+    if len({sp for sp, _ in hits}) == 1:
+        sp, hit = hits[0]
+        return redirect(f"/database/pathway/{hit['pathway_id']}/?species={sp}")
+
+    # If it exists in both species:
+    # Try to disambiguate using database + file_id prefix (GO/KEGG/WIKIPATHWAYS/...)
+    if database:
+        db = database.strip()
+        for sp, hit in hits:
+            fid = (hit.get("file_id") or "")
+            # loose match: GO_* covers GO_BP/GO_MF/GO_CC
+            if db.startswith("GO_") or db.startswith("GO"):
+                if fid.startswith("GO_"):
+                    return redirect(f"/database/pathway/{hit['pathway_id']}/?species={sp}")
+            elif fid.startswith(db + "_"):
+                return redirect(f"/database/pathway/{hit['pathway_id']}/?species={sp}")
+
+    # Still ambiguous: pick one deterministic (or you can show a choice page)
+    sp, hit = hits[0]
+    return redirect(f"/database/pathway/{hit['pathway_id']}/?species={sp}")
 # ------------------------------------------------------------
 # PATHWAY DETAIL TABLE (pathway detail page)
 # ------------------------------------------------------------
-def pathway_detail_api(request, name):
+def pathway_detail_api(request, pathway_id):
     """
     pathway detail - miRNAs table for a pathway.
     `name` might be:
@@ -353,7 +479,7 @@ def pathway_detail_api(request, name):
     draw, start, length, search_value = _get_datatables_paging(request)
 
     def _pathway_matches(rec: dict) -> bool:
-        return rec.get("pathway_id") == name or rec.get("pathway_name") == name
+        return rec.get("pathway_id") == pathway_id or rec.get("pathway_name") == pathway_id
 
     matched = []
     total_for_pathway = 0  # total before search
@@ -396,3 +522,4 @@ def pathway_detail_api(request, name):
         "recordsFiltered": records_filtered,
         "data": data,
     })
+

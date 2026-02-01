@@ -17,7 +17,11 @@ urlpatterns = [
     path("api/pathway/", views.pathway_api, name="pathway_api"),
     path("pathway/export/", views.pathway_export, name="pathway_export"),
 
-    # ✅ back to name-based pathway detail
-    path("pathway/<path:name>/", detailedviews.PathwayDetailView.as_view(), name="pathway_detail"),
-    path("api/pathway/<path:name>/", detailedviews.pathway_detail_api, name="pathway_detail_api"),
+    #pathway detail views and APIs
+    path("pathway/resolve/", detailedviews.resolve_pathway, name="resolve_pathway"),
+    path("pathway/<path:pathway_id>/", detailedviews.PathwayDetailView.as_view(), name="pathway_detail"),
+    path("api/pathway/<path:pathway_id>/meta/", detailedviews.pathway_detail_api, name="pathway_detail_api"),
+    path("api/pathway/<path:pathway_id>/mirnas/", detailedviews.pathway_mirnas_api, name="pathway_mirnas_api"),
+    
+
 ]

@@ -39,42 +39,49 @@
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+
       const dt = new DataTable('#pathway_table', {
         processing: true,
         serverSide: true,
         ajax: {
           url: "{% url 'database:pathway_api' %}",
           type: "GET"
+          // ✅ no species here (mixed table)
         },
         columns: [
-          { data: 'database' },                     
-          { 
-            data: 'name',                           
-            render: function(data, type, row) {
+          { data: 'database' },
+          {
+            data: 'name',
+            render: function (data, type, row) {
               if (type === 'display') {
-                return `<a href="/database/pathway/${encodeURIComponent(data)}/">${data}</a>`;
+                const params = new URLSearchParams({
+                  database: row.database,
+                  name: row.name
+                });
+                return `<a href="/database/pathway/resolve/?${params.toString()}">${data}</a>`;
               }
               return data;
             }
           },
-          { data: 'prediction_intersection' },      
-          { data: 'prediction_union' },             
+          { data: 'prediction_intersection' },
+          { data: 'prediction_union' },
           { data: 'weak_experimental_evidence' },
           { data: 'strong_experimental_evidence' },
           { data: 'any_experimental_evidence' },
         ],
         pageLength: 20,
-        lengthMenu: [ [10, 20, 50, 100], [10, 20, 50, 100] ],
+        lengthMenu: [[10, 20, 50, 100], [10, 20, 50, 100]],
       });
 
-      // Export buttons
-      const lCsv  = document.getElementById('exp_csv');
-      const lXls  = document.getElementById('exp_xlsx');
-      const lPdf  = document.getElementById('exp_pdf');
+      // Export buttons (mixed)
+      const lCsv = document.getElementById('exp_csv');
+      const lXls = document.getElementById('exp_xlsx');
+      const lPdf = document.getElementById('exp_pdf');
 
       function updateExportLinks() {
         const p = new URLSearchParams();
-        const order = dt.order(); // [[colIdx,'asc']]
+
+        const order = dt.order();
         const searchVal = dt.search();
 
         if (searchVal) p.set('search[value]', searchVal);
@@ -84,9 +91,11 @@
         }
 
         const qs = p.toString();
-        lCsv.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
-        lXls.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
-        lPdf.href = "{% url 'database:pathway_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+        const base = "{% url 'database:pathway_export' %}";
+
+        lCsv.href = base + (qs ? `?${qs}&format=csv`  : `?format=csv`);
+        lXls.href = base + (qs ? `?${qs}&format=xlsx` : `?format=xlsx`);
+        lPdf.href = base + (qs ? `?${qs}&format=pdf`  : `?format=pdf`);
       }
 
       dt.on('draw', updateExportLinks);
