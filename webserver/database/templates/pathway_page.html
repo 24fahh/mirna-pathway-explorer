@@ -38,8 +38,6 @@
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
   <script>
-    const pathwayDetailBase = "{% url 'database:pathway_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", "");
-
     document.addEventListener('DOMContentLoaded', () => {
       const dt = new DataTable('#pathway_table', {
         processing: true,
@@ -49,18 +47,18 @@
           type: "GET"
         },
         columns: [
-          { data: 'database' },                     // CHANGED: Database → database
-          { // Pathway with link
-            data: 'name',                           // CHANGED: Pathway → name
+          { data: 'database' },                     
+          { 
+            data: 'name',                           
             render: function(data, type, row) {
               if (type === 'display') {
-                return `<a href="${pathwayDetailBase}${data}/">${data}</a>`;
+                return `<a href="/database/pathway/${encodeURIComponent(data)}/">${data}</a>`;
               }
               return data;
             }
           },
-          { data: 'prediction_intersection' },      // CHANGED: predicted_intersection → prediction_intersection
-          { data: 'prediction_union' },             // CHANGED: predicted_union → prediction_union
+          { data: 'prediction_intersection' },      
+          { data: 'prediction_union' },             
           { data: 'weak_experimental_evidence' },
           { data: 'strong_experimental_evidence' },
           { data: 'any_experimental_evidence' },

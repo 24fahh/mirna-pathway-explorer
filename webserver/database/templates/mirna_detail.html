@@ -4,7 +4,6 @@
 {% block css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
 <style>
-    /* Style to handle the long list of target genes in the pathway table */
     .scrollable-targets {
         max-height: 100px;
         overflow-y: auto;
@@ -17,7 +16,7 @@
 {% endblock %}
 
 {% block content %}
-<h1 class="page-title">{{ object.name }}</h1> <!-- Using display name -->
+<h1 class="page-title">{{ object.name }}</h1>
 
 <div class="card mb-4">
     <div class="card-body">
@@ -73,65 +72,76 @@
 </div>
 {% endblock %}
 
-{% block javascript %} <!-- Note: Changed from 'scripts' to 'javascript' to match your base.html style -->
+{% block javascript %}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    // We use object.mirna (the ID like m-19911) for API lookups
-    const mirnaId = "{{ object.mirna }}";
-    
-    // -----------------------------
-    // 3.1 Targets Table
-    // -----------------------------
-    new DataTable('#targets_table', {
-        serverSide: true,
-        processing: true,
-        ajax: `/database/api/mirna/${mirnaId}/targets/`, // Update to match your actual URL pattern
-        columns: [
-            { data: "target" },
-            { data: "evidence" }
-        ],
-        pageLength: 10,
-    });
+  const mirnaId = "{{ mirna_name|escapejs }}";
+  const species = "{{ species|escapejs }}";
 
-    // -----------------------------
-    // 3.3 Significant Pathways Table
-    // -----------------------------
+  // 1) Init targets first
+  const targetsDt = new DataTable('#targets_table', {
+    serverSide: true,
+    processing: true,
+    ajax: {
+      url: `/database/api/mirna/${encodeURIComponent(mirnaId)}/targets/`,
+      data: (d) => { d.species = species; },
+      dataSrc: 'data'
+    },
+    columns: [
+      { data: "target" },
+      { data: "evidence" }
+    ],
+    pageLength: 10
+  });
+
+  // 2) After targets has loaded once, init pathways
+  let pathwaysStarted = false;
+
+  targetsDt.on('xhr', function () {
+    if (pathwaysStarted) return;
+    pathwaysStarted = true;
+
     new DataTable('#pathways_table', {
-        serverSide: true,
-        processing: true,
-        ajax: `/database/api/mirna/${mirnaId}/pathways/`, 
-        columns: [
-            { data: "database" },
-            { 
-                data: "pathway",
-                render: function(data, type, row) {
-                    // Links to the pathway detailed view
-                    return `<a href="/database/pathway/${encodeURIComponent(data)}/">${data}</a>`;
-                }
-            },
-            { data: "evidence" },
-            { data: "hits" },
-            { data: "expected_hits" }, // FIXED: Matched to view key
-            { 
-                data: "p_value",       // FIXED: Matched to view key
-                render: function(data) {
-                    return data.toExponential(3); // Bioinfo standard: 1.23e-4
-                }
-            },
-            { 
-                data: "targets",
-                render: function(data) {
-                    // Makes the long gene list scrollable
-                    return `<span class="scrollable-targets">${data}</span>`;
-                }
-            }
-        ],
-        order: [[5, 'asc']], // Default sort by P-value (column 5)
-        pageLength: 10,
+      serverSide: true,
+      processing: true,
+      ajax: {
+        url: `/database/api/mirna/${encodeURIComponent(mirnaId)}/pathways/`,
+        data: (d) => { d.species = species; },
+        dataSrc: 'data'
+      },
+      columns: [
+        { data: "database" },
+        {
+          data: "pathway",
+          render: (data, type, row) => {
+            const key = row.pathway_id ? row.pathway_id : data;
+            return `<a href="/database/pathway/${encodeURIComponent(key)}/?species=${encodeURIComponent(species)}">${data}</a>`;
+          }
+        },
+        { data: "evidence" },
+        { data: "hits" },
+        { data: "expected_hits" },
+        {
+          data: "p_value",
+          render: (data) => {
+            if (data === null || data === undefined || data === "") return "";
+            const n = Number(data);
+            return Number.isNaN(n) ? data : n.toExponential(3);
+          }
+        },
+        {
+          data: "targets",
+          render: (data) => `<span class="scrollable-targets">${data || ""}</span>`
+        }
+      ],
+      order: [[5, 'asc']],
+      pageLength: 10
     });
+  });
 });
 </script>
+
 {% endblock %}

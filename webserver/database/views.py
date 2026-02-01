@@ -22,6 +22,7 @@ from reportlab.lib.pagesizes import A4
 
 mirna_TABLE_COLUMNS = [
     "mirna",
+    "name",
     "prediction_intersection",
     "prediction_union",
     "validated_miRTarBase_all",
@@ -85,6 +86,7 @@ def mirna_api(request):
     for obj in rows:
         data.append({
             "mirna": obj["mirna"],
+            "name" :obj["name"],  # Assuming 'name' field exists for human-readable name
             "prediction_intersection": obj["prediction_intersection"],
             "prediction_union": obj["prediction_union"],
             "weak_experimental_evidence": obj["weak_calculated"],

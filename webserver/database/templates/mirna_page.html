@@ -38,8 +38,7 @@
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // Precompute a base URL for details
-      const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace("PLACEHOLDER/", "");
+
 
       const dt = new DataTable('#mirna_table', {
         processing: true,
@@ -49,14 +48,16 @@
           type: "GET"
         },
         columns: [
-          { // mirna column will have link
-            data: 'mirna',
-            render: function(data, type, row) { 
-              if (type === 'display') {
-                return `<a href="${mirnaDetailBase}${data}/">${data}</a>`;
+          {
+            data: "name", // show human-readable name
+            render: function(data, type, row) {
+              if (type === "display") {
+                
+                return `<a href="/database/mirna/${encodeURIComponent(row.mirna)}/">${data}</a>`;
               }
               return data;
             }
+
           },
           { data: 'prediction_intersection' },    // CHANGED: predicted_intersection → prediction_intersection
           { data: 'prediction_union' },           // CHANGED: predicted_union → prediction_union

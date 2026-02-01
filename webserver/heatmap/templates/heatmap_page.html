@@ -18,11 +18,11 @@
       <div class="heatmap-control">
         <label for="db-select">Select database:</label>
         <select id="db-select">
-          <option value="">All databases</option>
-          {% for db in databases %}
-            <option value="{{ db.id }}">{{ db.name }}</option>
+          {% for ds in databases %}
+            <option value="{{ ds }}">{{ ds }}</option>
           {% endfor %}
-        </select>
+</select>
+
       </div>
 
       <div class="heatmap-control">
@@ -62,18 +62,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function buildTitle() {
     const dbText = dbSelect.value
       ? dbSelect.options[dbSelect.selectedIndex].text
-      : 'All databases';
+      : 'GO_BP';
     const metricText = metricSelect.options[metricSelect.selectedIndex].text;
     return `${dbText} (${metricText})`;
   }
 
   async function loadHeatmap() {
-    const dbId   = dbSelect.value;
-    const metric = metricSelect.value || 'weak';
+    const dataset = dbSelect.value || 'GO_BP';
+    const metric = metricSelect.value || 'pred_intersection';
 
     const baseUrl = "{% url 'heatmap:heatmap_api' %}";
     const params  = new URLSearchParams();
-    if (dbId)   params.append('database_id', dbId);
+    params.append('dataset', dataset);
     if (metric) params.append('metric', metric);
 
     const url = `${baseUrl}?${params.toString()}`;
@@ -112,12 +112,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const pathways = [...new Set(data.map(d => d.pathway))]; // X axis
     const mirnas   = [...new Set(data.map(d => d.miRNA))];   // Y axis
 
+    const key = (m, p) => `${m}||${p}`;
+    const lookup = new Map(data.map(d => [key(d.miRNA, d.pathway), Number(d.score)]));
+
     const z = mirnas.map(m =>
-      pathways.map(p => {
-        const entry = data.find(d => d.pathway === p && d.miRNA === m);
-        return entry ? Number(entry.score) : 0; // if we change it to null, then the shape of it will change.
-      })
+      pathways.map(p => lookup.get(key(m, p)) ?? null) // null = blank cell
     );
+    
 
     const trace = {
       x: pathways,
@@ -132,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
       [0.75, '#6fa8ff'],
       [1.00, '#1f78ff']    // strong blue
       ],
+      hoverongaps: false,
       hovertemplate:
         'miRNA: %{y}<br>Pathway: %{x}<br>Score: %{z:.3f}<extra></extra>',
     };

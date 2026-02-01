@@ -35,6 +35,7 @@ class Command(BaseCommand):
         mirnas_dir = base / "mirnas"
         pathways_dir = base / "pathways"
         sig_dir = base / "significant_mirnas"  # only if you have it
+        targets_dir = base / "targets"
 
         if not mirnas_dir.exists() or not pathways_dir.exists():
             self.stdout.write(
@@ -82,4 +83,33 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(self.style.WARNING(f"No interactions folder found at {sig_dir} (skipping)."))
 
+        
+        self.stdout.write(self.style.SUCCESS("Import completed successfully!"))
+        
+        
+        # 4) Import targets files (optional)
+        if targets_dir.exists():
+            for sp in species_list:
+                sp_dir = targets_dir / sp
+                if not sp_dir.exists():
+                    self.stdout.write(self.style.WARNING(
+                        f"Missing targets species dir: {sp_dir}"
+                    ))
+                    continue
+
+                files = sorted(sp_dir.glob("*.json"))
+                self.stdout.write(self.style.MIGRATE_LABEL(
+                    f"[{sp}] Found {len(files)} targets files in {sp_dir}"
+                ))
+
+                for p in files:
+                    self.stdout.write(f"[{sp}] (targets) Seen file {p.name}")
+                    # optional DB loader here
+
+        else:
+            self.stdout.write(self.style.WARNING(
+                f"No targets folder found at {targets_dir} (skipping)."
+            ))
+
+        # 5) Done
         self.stdout.write(self.style.SUCCESS("Import completed successfully!"))

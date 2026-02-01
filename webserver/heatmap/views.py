@@ -1,73 +1,79 @@
 from django.shortcuts import render
 from django.http import JsonResponse
-from django.db.models import Sum
+import os
+import math
+import pandas as pd
+from django.conf import settings
 
-from database.models import mirna, pathway, SourceDatabase
 
-
-# Which numeric field do we want to show in the heatmap?
-# You can map short keys to actual model fields if you like.
-METRIC_FIELDS = {
-    "weak": "weak_experimental_evidence",
-    "strong": "strong_experimental_evidence",
-    "any": "any_experimental_evidence",
-    "pred_intersection": "predicted_intersection",
-    "pred_union": "predicted_union",
-}
-
+DATASETS = ["GO_BP", "GO_CC", "GO_MF", "KEGG", "REACTOME", "WIKIPATHWAYS"]
 
 def heatmap_page(request):
-    databases = SourceDatabase.objects.all().order_by("name")
-
-    # For a <select> in the template (optional, but useful)
     metric_options = [
-        ("weak", "Weak experimental evidence"),
-        ("strong", "Strong experimental evidence"),
-        ("any", "Any experimental evidence"),
-        ("pred_intersection", "Predicted intersection"),
-        ("pred_union", "Predicted union"),
+        ("pred_intersection", "Prediction intersection"),
+        ("pred_union", "Prediction union"),
+        ("strong", "Validated (strong)"),
+        ("any", "Validated (all)"),
     ]
 
     return render(
         request,
         "heatmap_page.html",
         {
-            "databases": databases,
+            "databases": DATASETS,
             "metrics": metric_options,
         },
     )
 
 
+# folder that contains the CSVs (adjust later)
+PVAL_DIR = os.path.join(settings.BASE_DIR, "miRPathDB_working_directory/miRPathDB/final_results/p_value_matrices")
+
+# metric key -> filename suffix
+CSV_BY_METRIC = {
+    "pred_intersection": "prediction_intersection",
+    "pred_union": "prediction_union",
+    "strong": "validated_miRTarBase_strong",  # if you have these
+    "any": "validated_miRTarBase_all",        # if you have these
+}
+
 def heatmap_api(request):
-    # GET params from frontend
-    db_id = request.GET.get("database_id")  # e.g. "1"
-    metric_key = request.GET.get("metric", "weak")  # e.g. "weak"
 
-    # Fallback if unknown metric key
-    metric_field = METRIC_FIELDS.get(metric_key, METRIC_FIELDS["weak"])
+    dataset = request.GET.get("dataset", "GO_BP")
+    metric_key = request.GET.get("metric", "pred_intersection")
+    suffix = CSV_BY_METRIC.get(metric_key, CSV_BY_METRIC["pred_intersection"])
 
-    # Base queryset
-    qs = SourceEntry.objects.all()
+    csv_path = os.path.join(PVAL_DIR, f"{dataset}_{suffix}.csv")
 
-    # Filter by database if provided
-    if db_id:
-        qs = qs.filter(database_id=db_id)
+    if not os.path.exists(csv_path):
+        return JsonResponse({"data": [], "error": f"Missing file: {os.path.basename(csv_path)}"})
 
-    # Group by mirna_str & pathway_str and aggregate selected metric
-    agg_qs = (
-        qs.values("mirna_str", "pathway_str")
-        .annotate(score=Sum(metric_field))
-        .order_by("pathway_str", "mirna_str")
-    )
+    # This works even though the header row has no “first empty cell”
+    df = pd.read_csv(csv_path, index_col=0)
 
-    # Build list in the format your JS already expects
-    data = [
-        {
-            "miRNA": row["mirna_str"],
-            "pathway": row["pathway_str"],
-            "score": row["score"],
-        }
-        for row in agg_qs
-    ]
+    # show only “significant-ish” rows/cols (like the screenshot behavior)
+    p_cut = 0.05
+    sig_rows = df.index[(df.min(axis=1) < p_cut)]
+    sig_cols = df.columns[(df.min(axis=0) < p_cut)]
+    df = df.loc[sig_rows, sig_cols]
+
+    # convert p -> score = -log10(p); p<=0 becomes None
+    def p_to_score(p):
+        try:
+            p = float(p)
+        except Exception:
+            return None
+        if p <= 0: 
+            return None
+        return -math.log10(p)
+
+    data = []
+    for mirna_id, row in df.iterrows():
+        for pathway_name, pval in row.items():
+            score = p_to_score(pval)
+            if score is None:
+                continue
+            data.append({"miRNA": mirna_id, "pathway": pathway_name, "score": score})
 
     return JsonResponse({"data": data})
+

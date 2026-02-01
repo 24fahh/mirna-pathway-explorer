@@ -5,7 +5,6 @@
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
   <style>
-    /* Consistent UI for gene lists */
     .scrollable-targets {
         max-height: 80px;
         overflow-y: auto;
@@ -18,8 +17,8 @@
 {% endblock %}
 
 {% block content %}
-  <!-- Use 'pathway.name' to match our refined model field -->
-  <h1 class="page-title">Pathway: {{ pathway.name }}</h1> 
+  {# Keep DB-backed header exactly as before #}
+  <h1 class="page-title">Pathway: {{ pathway.name }}</h1>
   <p class="text-muted">miRNAs that are significantly enriched for this pathway based on target gene distribution.</p>
 
   <div class="table-card">
@@ -51,17 +50,24 @@
 
   <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // 1. Setup base URL for miRNA links
+    // If you want to preserve species across navigation:
+    const species = "{{ request.GET.species|default:'hsa' }}";
+
+    // Pathway key used by the API:
+    // IMPORTANT: For JSON-backed pathway_detail_api, using GO id is best.
+    // If your DB pathway.name is actually the GO id, great.
+    // If pathway.name is a display name, the server will still match reference.name.
+    const pathwayKey = "{{ pathway.name|escapejs }}";
+
+    // Base URL for miRNA detail links (keeps your Django route)
     const mirnaDetailBase = "{% url 'database:mirna_detail' 'PLACEHOLDER' %}".replace('PLACEHOLDER/', '');
-    // Ensure we use the correct pathway name for the API call
-    const pathwayName = "{{ pathway.name|escapejs }}";
 
     const dt = new DataTable('#pathway_mirna_table', {
       processing: true,
       serverSide: true,
       ajax: {
-        // Updated to match the API view we wrote in detailedviews.py
-        url: `/database/api/pathway/${encodeURIComponent(pathwayName)}/mirnas/`,
+        // This should point to your pathway_detail_api endpoint
+        url: `/database/api/pathway/${encodeURIComponent(pathwayKey)}/mirnas/?species=${encodeURIComponent(species)}`,
         type: "GET"
       },
       columns: [
@@ -69,7 +75,10 @@
           data: 'mirna',
           render: function (data, type, row) {
             if (type === 'display' && data) {
-              return `<a href="${mirnaDetailBase}${data}/"><strong>${data}</strong></a>`;
+              // If your mirna detail page slug is NOT the same as this string (e.g. it expects m-####),
+              // then your backend should return an additional field like row.mirna_slug for correct linking.
+              const slug = row.mirna_slug ? row.mirna_slug : data;
+              return `<a href="${mirnaDetailBase}${encodeURIComponent(slug)}/?species=${encodeURIComponent(species)}"><strong>${data}</strong></a>`;
             }
             return data;
           }
@@ -80,51 +89,51 @@
         {
           data: 'p_value',
           render: function (data, type, row) {
-            if (data == null) return '';
-            if (type === 'display') {
-                // Formatting to scientific notation for bioinfo standards
-                return Number(data).toExponential(3);
-            }
-            return data;
+            if (data === null || data === undefined || data === "") return '';
+            const n = Number(data);
+            if (Number.isNaN(n)) return data;
+            if (type === 'display') return n.toExponential(3);
+            return n;
           }
         },
         {
           data: 'targets',
           render: function (targets) {
-            if (!targets) return '';
-            // Wrap in scrollable span for cleaner UI
-            return `<span class="scrollable-targets">${targets}</span>`;
+            return `<span class="scrollable-targets">${targets || ""}</span>`;
           }
         }
       ],
-      order: [[4, 'asc']], // Default sort by p-value
+      order: [[4, 'asc']],
       pageLength: 10,
       lengthMenu: [[10, 25, 50], [10, 25, 50]],
     });
 
-    // 2. Export Button Logic (Completing your TODO)
+    // Export links: leave as-is if your export endpoint exists.
+    // If you haven't implemented JSON-backed export yet, these links will 404.
     const lCsv = document.getElementById('exp_csv');
     const lXls = document.getElementById('exp_xlsx');
     const lPdf = document.getElementById('exp_pdf');
 
     function updateExportLinks() {
-        const p = new URLSearchParams();
-        const order = dt.order();
-        const searchVal = dt.search();
+      const p = new URLSearchParams();
+      const order = dt.order();
+      const searchVal = dt.search();
 
-        if (searchVal) p.set('search[value]', searchVal);
-        if (order && order.length) {
-            p.set('order[0][column]', order[0][0]);
-            p.set('order[0][dir]', order[0][1]);
-        }
+      // keep species consistent
+      p.set('species', species);
 
-        const qs = p.toString();
-        // Point to your pathway detail export endpoint
-        const baseExportUrl = `/database/pathway/${encodeURIComponent(pathwayName)}/export/`;
-        
-        lCsv.href = baseExportUrl + "?" + qs + "&format=csv";
-        lXls.href = baseExportUrl + "?" + qs + "&format=xlsx";
-        lPdf.href = baseExportUrl + "?" + qs + "&format=pdf";
+      if (searchVal) p.set('search[value]', searchVal);
+      if (order && order.length) {
+        p.set('order[0][column]', order[0][0]);
+        p.set('order[0][dir]', order[0][1]);
+      }
+
+      const qs = p.toString();
+      const baseExportUrl = `/database/pathway/${encodeURIComponent(pathwayKey)}/export/`;
+
+      lCsv.href = baseExportUrl + "?" + qs + "&format=csv";
+      lXls.href = baseExportUrl + "?" + qs + "&format=xlsx";
+      lPdf.href = baseExportUrl + "?" + qs + "&format=pdf";
     }
 
     dt.on('draw', updateExportLinks);

@@ -7,13 +7,17 @@ urlpatterns = [
     path("mirna/", views.mirna_page, name="mirna_page"),
     path("api/mirna/", views.mirna_api, name="mirna_api"),
     path("mirna/export/", views.mirna_export, name="mirna_export"),
-    path("mirna/<str:name>/",detailedviews.MirnaDetailView.as_view(),name="mirna_detail",),
-    #path("mirna/<str:name>/targets/", mirna_targets_api, name="mirna_targets_api"),
-    #path("mirna/<str:name>/pathways/",mirna_significant_pathways_api,name="mirna_significant_pathways_api"),
-    
+    path("mirna/<str:name>/", detailedviews.MirnaDetailView.as_view(), name="mirna_detail"),
+
+    # miRNA detail APIs
+    path("api/mirna/<str:name>/targets/", detailedviews.mirna_targets_api, name="mirna_targets_api"),
+    path("api/mirna/<str:name>/pathways/", detailedviews.mirna_significant_pathways_api, name="mirna_significant_pathways_api"),
+
     path("pathway/", views.pathway_page, name="pathway_page"),
     path("api/pathway/", views.pathway_api, name="pathway_api"),
     path("pathway/export/", views.pathway_export, name="pathway_export"),
-    path("pathway/<str:name>/",detailedviews.PathwayDetailView.as_view(),name="pathway_detail",),
-    path("api/pathway/<str:name>/",detailedviews.pathway_detail_api,name="pathway_detail_api",),
+
+    # ✅ back to name-based pathway detail
+    path("pathway/<path:name>/", detailedviews.PathwayDetailView.as_view(), name="pathway_detail"),
+    path("api/pathway/<path:name>/", detailedviews.pathway_detail_api, name="pathway_detail_api"),
 ]
