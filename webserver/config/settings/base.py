@@ -211,4 +211,4 @@ MIRNA_DEFAULT_CSV = (
 FINAL_RESULTS_DIR = DATA_DIR / "miRPathDB" / "final_results"
 SIGNIFICANT_MIRNAS_DIR = FINAL_RESULTS_DIR / "significant_by_mirna"
 TARGETS_DIR = FINAL_RESULTS_DIR / "targets"
-
+PVAL_DIR = FINAL_RESULTS_DIR / "p_value_matrices"

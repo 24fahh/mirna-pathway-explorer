@@ -9,8 +9,8 @@
 {% block content %}
   <div class="heatmap-container">
     <p class="heatmap-description">
-      Heat maps show enrichment scores for miRNA–pathway interactions. 
-      Scores are based on the selected database and evidence level. 
+      Heat maps show enrichment scores for miRNA–pathway interactions.
+      Scores are based on the selected database and evidence level.
       Darker cells indicate stronger enrichment.
     </p>
 
@@ -21,8 +21,7 @@
           {% for ds in databases %}
             <option value="{{ ds }}">{{ ds }}</option>
           {% endfor %}
-</select>
-
+        </select>
       </div>
 
       <div class="heatmap-control">
@@ -35,10 +34,7 @@
       </div>
     </div>
 
-
-    <h3 id="heatmap-title" class="heatmap-title">
-      <!-- filled by JS -->
-    </h3>
+    <h3 id="heatmap-title" class="heatmap-title"></h3>
 
     <div id="heatmap-message" class="heatmap-message"></div>
     <div id="heatmap"></div>
@@ -60,22 +56,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const titleEl      = document.getElementById('heatmap-title');
 
   function buildTitle() {
-    const dbText = dbSelect.value
-      ? dbSelect.options[dbSelect.selectedIndex].text
-      : 'GO_BP';
-    const metricText = metricSelect.options[metricSelect.selectedIndex].text;
+    const dbText = dbSelect.options[dbSelect.selectedIndex]?.text || 'GO_BP';
+    const metricText = metricSelect.options[metricSelect.selectedIndex]?.text || '';
     return `${dbText} (${metricText})`;
   }
 
   async function loadHeatmap() {
     const dataset = dbSelect.value || 'GO_BP';
-    const metric = metricSelect.value || 'pred_intersection';
+    const metric  = metricSelect.value || 'prediction_intersection';
 
     const baseUrl = "{% url 'heatmap:heatmap_api' %}";
-    const params  = new URLSearchParams();
-    params.append('dataset', dataset);
-    if (metric) params.append('metric', metric);
-
+    const params  = new URLSearchParams({ dataset, metric });
     const url = `${baseUrl}?${params.toString()}`;
 
     msgDiv.textContent = 'Loading heat map…';
@@ -86,20 +77,16 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.error('Network error:', err);
       msgDiv.textContent = 'Error loading data (network).';
+      Plotly.purge(heatmapDiv);
+      titleEl.textContent = buildTitle();
       return;
     }
 
-    if (!resp.ok) {
-      console.error('API error:', resp.status);
-      msgDiv.textContent = `Error loading data (status ${resp.status}).`;
-      return;
-    }
-
-    const json = await resp.json();
+    const json = await resp.json().catch(() => ({}));
     const data = Array.isArray(json?.data) ? json.data : [];
 
-    if (!data.length) {
-      msgDiv.textContent = 'No data for this selection.';
+    if (!resp.ok || !data.length) {
+      msgDiv.textContent = json?.error || 'No data for this selection.';
       Plotly.purge(heatmapDiv);
       titleEl.textContent = buildTitle();
       return;
@@ -108,17 +95,16 @@ document.addEventListener('DOMContentLoaded', () => {
     msgDiv.textContent = '';
     titleEl.textContent = buildTitle();
 
-    // X = pathways, Y = miRNAs  (like the screenshot)
-    const pathways = [...new Set(data.map(d => d.pathway))]; // X axis
-    const mirnas   = [...new Set(data.map(d => d.miRNA))];   // Y axis
+    // X = pathways, Y = miRNAs
+    const pathways = [...new Set(data.map(d => d.pathway))];
+    const mirnas   = [...new Set(data.map(d => d.miRNA))];
 
     const key = (m, p) => `${m}||${p}`;
     const lookup = new Map(data.map(d => [key(d.miRNA, d.pathway), Number(d.score)]));
 
     const z = mirnas.map(m =>
-      pathways.map(p => lookup.get(key(m, p)) ?? null) // null = blank cell
+      pathways.map(p => lookup.get(key(m, p)) ?? null)
     );
-    
 
     const trace = {
       x: pathways,
@@ -126,16 +112,15 @@ document.addEventListener('DOMContentLoaded', () => {
       z,
       type: 'heatmap',
       colorscale: [
-      [0.00, '#ffffff'],   // 0 = white (missing or weak)
-      [0.10, '#e6f0ff'],   // very light
-      [0.30, '#c6ddff'],
-      [0.50, '#a6c9ff'],
-      [0.75, '#6fa8ff'],
-      [1.00, '#1f78ff']    // strong blue
+        [0.00, '#ffffff'],
+        [0.10, '#e6f0ff'],
+        [0.30, '#c6ddff'],
+        [0.50, '#a6c9ff'],
+        [0.75, '#6fa8ff'],
+        [1.00, '#1f78ff']
       ],
       hoverongaps: false,
-      hovertemplate:
-        'miRNA: %{y}<br>Pathway: %{x}<br>Score: %{z:.3f}<extra></extra>',
+      hovertemplate: 'miRNA: %{y}<br>Pathway: %{x}<br>Score: %{z:.3f}<extra></extra>',
     };
 
     const layout = {
