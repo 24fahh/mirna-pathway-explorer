@@ -138,7 +138,7 @@
         if (q === lastQuery) return;
         lastQuery = q;
 
-        if (q.length < 2) {      // ignore super-short queries
+        if (!q) {      // ignore super-short queries
             hideDropdown();
             return;
         }

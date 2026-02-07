@@ -2,9 +2,9 @@
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from .models import mirna, pathway 
-from django.db.models import Q, F
+from django.db.models import Q, F, Value
+from django.db.models.functions import Greatest
 
-# --- add imports ---
 import csv
 from io import BytesIO, StringIO
 from django.http import HttpResponse
@@ -18,7 +18,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 
 # __________________________________________________________________________________________________________________
-# miRNA Section: (Your current logic, finalized)
+# miRNA Section: 
 
 mirna_TABLE_COLUMNS = [
     "mirna",
@@ -61,13 +61,17 @@ def _parse_ordering_from_datatables_mirna(request):
     if dir_ in ("asc", "desc"): sort_dir = dir_
     return f"-{sort_field}" if sort_dir == "desc" else sort_field
 
+#searching and weak evidence calculation, also putting 0 instead of negative values for weak evidence to avoid confusion in the UI and exports.
 def _filtered_ordered_queryset_mirna(request):
     qs = mirna.objects.annotate(
-        weak_calculated=F('validated_miRTarBase_all') - F('validated_miRTarBase_strong')
+        weak_calculated=Greatest(F('validated_miRTarBase_all') - F('validated_miRTarBase_strong'), Value(0))
     )
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(mirna__icontains=term)
+        qs = qs.filter(
+        Q(mirna__icontains=term) |
+        Q(name__icontains=term)
+    )
     ordering = _parse_ordering_from_datatables_mirna(request)
     return qs.order_by(ordering)
 
@@ -151,7 +155,7 @@ def _parse_ordering_from_datatables_pathway(request):
             1: "name",
             2: "prediction_intersection",
             3: "prediction_union",
-            4: "weak_calculated",  # Updated for accuracy
+            4: "weak_calculated", 
             5: "validated_miRTarBase_strong",
             6: "validated_miRTarBase_all",
         }
@@ -161,18 +165,26 @@ def _parse_ordering_from_datatables_pathway(request):
     return f"-{sort_field}" if sort_dir == "desc" else sort_field
 
 def _filtered_ordered_queryset_pathway(request):
-    # Added Annotation here to keep it consistent with MiRNA
+
     qs = pathway.objects.select_related("database").annotate(
-        weak_calculated=F('validated_miRTarBase_all') - F('validated_miRTarBase_strong')
-    )
+        weak_calculated=Greatest(
+            F('validated_miRTarBase_all') - F('validated_miRTarBase_strong'),
+            Value(0)
+        )
+    ).exclude(name__isnull=True).exclude(name__exact="")
+
     term = (request.GET.get("search[value]") or "").strip()
     if term:
-        qs = qs.filter(Q(name__icontains=term) | Q(database__name__icontains=term))
+        qs = qs.filter(
+            Q(name__icontains=term) |
+            Q(database__name__icontains=term)
+        )
+
     ordering = _parse_ordering_from_datatables_pathway(request)
     return qs.order_by(ordering)
 
 def pathway_api(request):
-    species = request.GET.get("species", "hsa")  # ✅ add this
+
 
     draw = int(request.GET.get("draw", 1))
     start = int(request.GET.get("start", 0))
