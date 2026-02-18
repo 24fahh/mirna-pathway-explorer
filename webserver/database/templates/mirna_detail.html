@@ -1,27 +1,21 @@
 {% extends "base_database.html" %}
 {% load static %}
+{% block title%}miRNA Details{%endblock%}
 
 {% block css %}
 <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
-<style>
-    .scrollable-targets {
-        max-height: 100px;
-        overflow-y: auto;
-        font-size: 0.85em;
-        line-height: 1.2;
-        display: block;
-        min-width: 200px;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'database/css/style.css' %}">
 {% endblock %}
 
+
+
 {% block content %}
-<h1 class="page-title">{{ object.name }}</h1>
+<h1 class="page-title">{{ object.mirna }}</h1>
 
 <div class="card mb-4">
     <div class="card-body">
         <h3>Additional information</h3>
-        <p>External resources for <strong>{{ object.mirna }}</strong>:</p>
+        <p>External resources for <strong>{{ object.name }}</strong>:</p>
         <ul class="list-inline">
             <li class="list-inline-item">
                 <a href="https://www.mirbase.org/search/results/?query={{ object.mirna }}" target="_blank" class="btn btn-outline-primary btn-sm">miRBase</a>
@@ -36,39 +30,79 @@
     </div>
 </div>
 
-<hr>
+<!----------------  targets  ---------------->
+<hr class="page-divider">
 
-<div class="table-section">
-    <h3>3.1 miRNA Targets</h3>
-    <p class="text-muted">Direct target genes and their associated evidence levels.</p>
-    <table id="targets_table" class="display nice-dt compact" style="width:100%">
-        <thead>
-            <tr>
-                <th>Target Gene</th>
-                <th>Evidence Level</th>
-            </tr>
-        </thead>
+<h2 class="page-title">Targets</h2>
+<p class="page-sub">In this table all targets of {{object.mirna}} are shown for the different confidence levels.</p>
+
+<div class="dt-block">
+  <div class="toolbar-row">
+    <div class="toolbar-left">
+      <div class="dt-length">
+        <!--<label for="dt-length-0">show</label>--> 
+      </div>
+      
+      <div class="export-bar">
+        <a id="exp_csv"  class="export-btn" href="#">CSV</a>
+        <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
+        <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+      </div>
+    </div>
+    <div class="dt-filter"></div>
+  </div>
+  
+  <div class="table-card">
+    <table id="targets_table" class="display nice-dt compact" >
+      <thead>
+        <tr>
+          <th>Target Gene</th>
+          <th>Evidence Level</th>
+        </tr>
+      </thead>
     </table>
+  </div>
 </div>
 
-<hr>
 
-<div class="table-section">
-    <h3>3.3 Significant Pathways</h3>
-    <p class="text-muted">Pathways significantly enriched with targets of this miRNA.</p>
-    <table id="pathways_table" class="display nice-dt compact" style="width:100%">
-        <thead>
-            <tr>
-                <th>Database</th>
-                <th>Pathway</th>
-                <th>Evidence</th>
-                <th>Hits</th>
-                <th>Expected</th>
-                <th>P-value</th>
-                <th>Target Genes</th>
-            </tr>
-        </thead>
-    </table>
+<!----------------  significant pathways  ---------------->
+<hr class="page-divider">
+
+<h3>Significant Pathways</h3>
+<p class="page-sub">In this table pathways are depicted that contain significantly more targets of {{object.mirna}} than expected by chance.</p>
+
+<div class="dt-block">
+  <div class="toolbar-row">
+    <div class="toolbar-left">
+      <div class="dt-length">
+        <!--<label for="dt-length-0">show</label>--> 
+      </div>
+      
+      <div class="export-bar">
+        <a id="exp_csv"  class="export-btn" href="#">CSV</a>
+        <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
+        <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+      </div>
+    </div>
+    <div class="dt-filter"></div>
+  </div>
+
+
+  <div class="table-card">
+      <table id="pathways_table" class="display nice-dt compact" style="width:100%">
+          <thead>
+              <tr>
+                  <th>Database</th>
+                  <th>Pathway</th>
+                  <th>Evidence</th>
+                  <th>Hits</th>
+                  <th>Expected</th>
+                  <th>P-value</th>
+                  <th>Target Genes</th>
+              </tr>
+          </thead>
+      </table>
+  </div>
 </div>
 {% endblock %}
 
@@ -94,7 +128,20 @@ document.addEventListener("DOMContentLoaded", function () {
       { data: "target" },
       { data: "evidence" }
     ],
-    pageLength: 10
+    pageLength: 10,
+    
+    initComplete: function () {
+      const table = this.api().table().node();            // current table
+      const block = table.closest('.dt-block');           // its own section
+      const wrap  = table.closest('.dt-container') || table.parentElement;
+
+      const length = wrap.querySelector('.dataTables_length') || wrap.querySelector('.dt-length');
+      const filter = wrap.querySelector('.dataTables_filter') || wrap.querySelector('.dt-search');
+
+      if (length) block.querySelector('.dt-length').appendChild(length);
+      if (filter) block.querySelector('.dt-filter').appendChild(filter);
+    }
+
   });
 
   // 2) After targets has loaded once, init pathways
@@ -103,6 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
   targetsDt.on('xhr', function () {
     if (pathwaysStarted) return;
     pathwaysStarted = true;
+  
 
     new DataTable('#pathways_table', {
       serverSide: true,
@@ -138,7 +186,19 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       ],
       order: [[5, 'asc']],
-      pageLength: 10
+      pageLength: 10,
+
+      initComplete: function () {
+        const table = this.api().table().node();            // current table
+        const block = table.closest('.dt-block');           // its own section
+        const wrap  = table.closest('.dt-container') || table.parentElement;
+
+        const length = wrap.querySelector('.dataTables_length') || wrap.querySelector('.dt-length');
+        const filter = wrap.querySelector('.dataTables_filter') || wrap.querySelector('.dt-search');
+
+        if (length) block.querySelector('.dt-length').appendChild(length);
+        if (filter) block.querySelector('.dt-filter').appendChild(filter);
+      }
     });
   });
 });

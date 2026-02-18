@@ -52,7 +52,7 @@ def _parse_ordering_from_datatables_mirna(request):
             0: "mirna",
             1: "prediction_intersection",
             2: "prediction_union",
-            3: "weak_calculated", # Matches the annotation
+            3: "weak_calculated", 
             4: "validated_miRTarBase_strong",
             5: "validated_miRTarBase_all",
         }
@@ -90,7 +90,7 @@ def mirna_api(request):
     for obj in rows:
         data.append({
             "mirna": obj["mirna"],
-            "name" :obj["name"],  # Assuming 'name' field exists for human-readable name
+            "name" :obj["name"], 
             "prediction_intersection": obj["prediction_intersection"],
             "prediction_union": obj["prediction_union"],
             "weak_experimental_evidence": obj["weak_calculated"],

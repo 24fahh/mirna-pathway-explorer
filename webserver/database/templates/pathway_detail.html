@@ -4,30 +4,31 @@
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
-  <style>
-    .scrollable-targets {
-        max-height: 80px;
-        overflow-y: auto;
-        font-size: 0.85em;
-        line-height: 1.2;
-        display: block;
-        min-width: 200px;
-    }
-  </style>
 {% endblock %}
 
 {% block content %}
   {# Keep DB-backed header exactly as before #}
-  <h1 class="page-title">Pathway: {{ pathway.name }}</h1>
-  <p class="text-muted">miRNAs that are significantly enriched for this pathway based on target gene distribution.</p>
-
-  <div class="table-card">
-    <div class="export-bar">
-      <a id="exp_csv"  class="export-btn" href="#">CSV</a>
-      <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
-      <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+  <h1 class="page-title">{{ pathway.name }}</h1>
+  <hr class="page-divider">
+  <h2 class="page-sub">miRNAs that are significantly enriched for this pathway based on target gene distribution.</h2>
+  <p class="page-sub">In this table miRNAs are depicted that have significantly more targets in this pathway than expected by chance.</p>
+  
+  <div class="toolbar-row">
+    <div class="toolbar-left">
+      <div class="dt-length">
+        <!--<label for="dt-length-0">show</label>--> 
+      </div>
+      
+      <div class="export-bar">
+        <a id="exp_csv"  class="export-btn" href="#">CSV</a>
+        <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
+        <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+      </div>
     </div>
-
+    <div class="dt-filter"></div>
+  </div>
+  
+  <div class="table-card">
     <table id="pathway_mirna_table" class="display nice-dt compact">
       <thead>
         <tr>
@@ -68,6 +69,7 @@
       serverSide: false,
       ajax: {
         url: `/database/api/pathway/${encodeURIComponent(pathwayId)}/mirnas/?species=${encodeURIComponent(species)}`,
+        type: "GET",
         dataSrc: ''   // IMPORTANT: API returns a plain list
       },
       columns: [
@@ -94,6 +96,17 @@
       order: [[4, 'asc']],
       pageLength: 10,
       lengthMenu: [[10, 25, 50], [10, 25, 50]],
+
+        initComplete: function () {
+          const table = document.getElementById('pathway_mirna_table');
+          const wrapper = table.closest('.dt-container') || table.parentElement;
+          
+          const length = wrapper.querySelector('.dataTables_length') || wrapper.querySelector('.dt-length');
+          const filter = wrapper.querySelector('.dataTables_filter') || wrapper.querySelector('.dt-search');
+          
+          if (length) document.querySelector('.dt-length').appendChild(length);
+          if (filter) document.querySelector('.dt-filter').appendChild(filter);
+        }      
     });
 
     
