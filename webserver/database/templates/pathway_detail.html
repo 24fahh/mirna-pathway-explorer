@@ -1,6 +1,6 @@
 {% extends "base_database.html" %}
 {% load static %}
-
+{% block title%}{{ pathway.name }} Details{%endblock%}
 {% block css %}
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="{% static 'database/css/style.css' %}">
@@ -67,6 +67,8 @@
     const dt = new DataTable('#pathway_mirna_table', {
       processing: true,
       serverSide: false,
+      autowidth: true,
+      scrollX: false,
       ajax: {
         url: `/database/api/pathway/${encodeURIComponent(pathwayId)}/mirnas/?species=${encodeURIComponent(species)}`,
         type: "GET",
@@ -82,14 +84,34 @@
             return data;
           }
         },
-        { data: 'evidence' },
+        { data: 'evidence',
+          render: (data) => {
+            if (!data) return "";
+            if (data === "intersection") return `<span class="intersection">Prediction intersection</span>`;
+            if (data === "union") return `<span class="union">Prediction union</span>`;
+            if (data==="miRTarBase_strong") return '<span class="miRTarBase_strong">Strong experimental evidence</span>';
+            if (data==="miRTarBase_all") return '<span class="miRTarBase_all">any experimental evidence</span>';
+            return data;
+          }
+        },
         { data: 'hits' },
         { data: 'expected_hits' },
-        { data: 'p_value' },
+        { 
+          data: 'p_value',
+          render: (data) => {
+            if (data === null || data === undefined || data === "") return "";
+            const n = Number(data);
+            if (Number.isNaN(n)) return data;
+
+            return n.toPrecision(2);
+          }
+        },
         {
           data: 'targets',
-          render: function (targets) {
-            return `<span class="scrollable-targets">${targets || ""}</span>`;
+            render: (data) => {
+              if (!data) return "";
+              const formatted = String(data).replace(/,\s*/g, ", ");
+              return `<span class="scrollable-targets">${formatted}</span>`;
           }
         }
       ],
@@ -98,6 +120,8 @@
       lengthMenu: [[10, 25, 50], [10, 25, 50]],
 
         initComplete: function () {
+          const api = this.api();
+          api.columns.adjust();
           const table = document.getElementById('pathway_mirna_table');
           const wrapper = table.closest('.dt-container') || table.parentElement;
           

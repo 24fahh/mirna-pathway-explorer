@@ -139,5 +139,11 @@ main.content{margin-left:var(--sidebar-w,250px);padding:32px;box-sizing:border-b
 .tablecard div.dt-layout-row{display:flex;align-items:center;gap:0px;flex-wrap:wrap;margin-top: 0 !important;}
 
 
-
-
+/* wrap long gene lists in the last column */
+.table-card td:last-child{
+  white-space: normal !important;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 12px;
+  line-height: 1.3;
+}
