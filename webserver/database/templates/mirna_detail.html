@@ -115,63 +115,72 @@ document.addEventListener("DOMContentLoaded", function () {
   const mirnaId = "{{ mirna_name|escapejs }}";
   const species = "{{ species|escapejs }}";
 
-  // 1) Init targets first
+  function renderEvidence(data) {
+    if (!data) return "";
+    if (data === "intersection") return '<span class="intersection">Prediction intersection</span>';
+    if (data === "union") return '<span class="union">Prediction union</span>';
+    if (data === "miRTarBase_strong") return '<span class="miRTarBase_strong">Strong experimental evidence</span>';
+    if (data === "miRTarBase_all") return '<span class="miRTarBase_all">any experimental evidence</span>';
+    return data;
+  }
+
+  function moveToolbar(api) {
+    const table = api.table().node();
+    const block = table.closest('.dt-block');
+    const wrap = table.closest('.dt-container') || table.parentElement;
+
+    const length = wrap.querySelector('.dataTables_length') || wrap.querySelector('.dt-length');
+    const filter = wrap.querySelector('.dataTables_filter') || wrap.querySelector('.dt-search');
+
+    if (length && block.querySelector('.dt-length')) {
+      block.querySelector('.dt-length').appendChild(length);
+    }
+    if (filter && block.querySelector('.dt-filter')) {
+      block.querySelector('.dt-filter').appendChild(filter);
+    }
+  }
+
+  // 1) targets table
   const targetsDt = new DataTable('#targets_table', {
     serverSide: true,
     processing: true,
-    autowidth: true,
+    autoWidth: true,
     scrollX: false,
     ajax: {
-      url: `/database/api/mirna/${encodeURIComponent(mirnaId)}/targets/`,
+      url: `/database/mirna/${encodeURIComponent(mirnaId)}/api/targets/`,
       data: (d) => { d.species = species; },
       dataSrc: 'data'
     },
     columns: [
       { data: "target" },
-      { data: "evidence" ,
-        render: (data) => {
-          if (!data) return "";
-          if (data === "intersection") return `<span class="intersection">Prediction intersection</span>`;
-          if (data === "union") return `<span class="union">Prediction union</span>`;
-          if (data==="miRTarBase_strong") return '<span class="miRTarBase_strong">Strong experimental evidence</span>';
-          if (data==="miRTarBase_all") return '<span class="miRTarBase_all">any experimental evidence</span>';
-          return data;
-        }
-      }
+      {
+        data: "evidence",
+        render: (data) => renderEvidence(data)
+      } 
     ],
     pageLength: 10,
     lengthMenu: [[10, 25, 50], [10, 25, 50]],
-    
     initComplete: function () {
-      const table = this.api().table().node();            // current table
+      const api = this.api();
       api.columns.adjust();
-      const block = table.closest('.dt-block');           // its own section
-      const wrap  = table.closest('.dt-container') || table.parentElement;
-
-      const length = wrap.querySelector('.dataTables_length') || wrap.querySelector('.dt-length');
-      const filter = wrap.querySelector('.dataTables_filter') || wrap.querySelector('.dt-search');
-
-      if (length) block.querySelector('.dt-length').appendChild(length);
-      if (filter) block.querySelector('.dt-filter').appendChild(filter);
+      moveToolbar(api);
     }
-
   });
 
-  // 2) After targets has loaded once, init pathways
+  // 2) pathways table
   let pathwaysStarted = false;
 
   targetsDt.on('xhr', function () {
     if (pathwaysStarted) return;
     pathwaysStarted = true;
-  
 
     new DataTable('#pathways_table', {
       serverSide: true,
       processing: true,
-      autowidth: true,
+      autoWidth: true,
       scrollX: false,
       ajax: {
-        url: `/database/api/mirna/${encodeURIComponent(mirnaId)}/pathways/`,
+        url: `/database/mirna/${encodeURIComponent(mirnaId)}/api/pathways/`,
         data: (d) => { d.species = species; },
         dataSrc: 'data'
       },
@@ -180,57 +189,41 @@ document.addEventListener("DOMContentLoaded", function () {
         {
           data: "pathway",
           render: (data, type, row) => {
-            const key = row.pathway_id ? row.pathway_id : data;
+            const key = row.pathway_file || row.pathway_id || data;
             return `<a href="/database/pathway/${encodeURIComponent(key)}/?species=${encodeURIComponent(species)}">${data}</a>`;
           }
         },
-        { data: "evidence",
-          render: (data) => {
-            if (!data) return "";
-            if (data === "intersection") return `<span class="intersection">Prediction intersection</span>`;
-            if (data === "union") return `<span class="union">Prediction union</span>`;
-            if (data==="miRTarBase_strong") return '<span class="miRTarBase_strong">Strong experimental evidence</span>';
-            if (data==="miRTarBase_all") return '<span class="miRTarBase_all">any experimental evidence</span>';
-            return data;
-          }
-         },
+        {
+          data: "evidence",
+          render: (data) => renderEvidence(data)
+        },
         { data: "hits" },
-        { data: "expected_hits"},
+        { data: "expected_hits" },
         {
           data: "p_value",
           render: (data) => {
             if (data === null || data === undefined || data === "") return "";
             const n = Number(data);
             if (Number.isNaN(n)) return data;
-
             return n.toPrecision(2);
           }
         },
         {
           data: "targets",
-            render: (data) => {
-              if (!data) return "";
-              const formatted = String(data).replace(/,\s*/g, ", ");
-              return `<span class="scrollable-targets">${formatted}</span>`;
+          render: (data) => {
+            if (!data) return "";
+            const formatted = String(data).replace(/,\s*/g, ", ");
+            return `<span class="scrollable-targets">${formatted}</span>`;
+          }
         }
-      }
       ],
       order: [[5, 'asc']],
-      pageLength: [10],
+      pageLength: 10,
       lengthMenu: [[10, 25, 50], [10, 25, 50]],
-
       initComplete: function () {
         const api = this.api();
         api.columns.adjust();
-        const table = this.api().table().node();            // current table
-        const block = table.closest('.dt-block');           // its own section
-        const wrap  = table.closest('.dt-container') || table.parentElement;
-
-        const length = wrap.querySelector('.dataTables_length') || wrap.querySelector('.dt-length');
-        const filter = wrap.querySelector('.dataTables_filter') || wrap.querySelector('.dt-search');
-
-        if (length) block.querySelector('.dt-length').appendChild(length);
-        if (filter) block.querySelector('.dt-filter').appendChild(filter);
+        moveToolbar(api);
       }
     });
   });

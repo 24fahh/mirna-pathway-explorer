@@ -67,8 +67,8 @@
             data: "name",
             render: function (data, type, row) {
               if (type === "display") {
-                return `<a href="/database/mirna/${encodeURIComponent(row.mirna)}/">${data}</a>`;
               }
+                return `<a href="/database/mirna/${encodeURIComponent(row.name)}/">${data}</a>`;
               return data;
             }
           },
