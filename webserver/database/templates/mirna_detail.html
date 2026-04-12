@@ -44,9 +44,9 @@
       </div>
       
       <div class="export-bar">
-        <a id="exp_csv"  class="export-btn" href="#">CSV</a>
-        <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
-        <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+        <a id="exp_csv_targets"  class="export-btn" href="#">CSV</a>
+        <a id="exp_xlsx_targets" class="export-btn" href="#">Excel</a>
+        <a id="exp_pdf_targets"  class="export-btn" href="#">PDF</a>
       </div>
     </div>
     <div class="dt-filter"></div>
@@ -79,9 +79,9 @@
       </div>
       
       <div class="export-bar">
-        <a id="exp_csv"  class="export-btn" href="#">CSV</a>
-        <a id="exp_xlsx" class="export-btn" href="#">Excel</a>
-        <a id="exp_pdf"  class="export-btn" href="#">PDF</a>
+        <a id="exp_csv_pathways"  class="export-btn" href="#">CSV</a>
+        <a id="exp_xlsx_pathways" class="export-btn" href="#">Excel</a>
+        <a id="exp_pdf_pathways"  class="export-btn" href="#">PDF</a>
       </div>
     </div>
     <div class="dt-filter"></div>
@@ -167,6 +167,33 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  // export buttons for targets
+  const tCsv = document.getElementById('exp_csv_targets');
+  const tXls = document.getElementById('exp_xlsx_targets');
+  const tPdf = document.getElementById('exp_pdf_targets');
+
+  function updateTargetsExportLinks() {
+    const p = new URLSearchParams();
+    const order = targetsDt.order();
+    const searchVal = targetsDt.search();
+
+    p.set('species', species);
+
+    if (searchVal) p.set('search[value]', searchVal);
+    if (order && order.length) {
+      p.set('order[0][column]', order[0][0]);
+      p.set('order[0][dir]', order[0][1]);
+    }
+
+    const qs = p.toString();
+    tCsv.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/targets/` + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+    tXls.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/targets/` + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+    tPdf.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/targets/` + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+  }
+
+  targetsDt.on('draw', updateTargetsExportLinks);
+  updateTargetsExportLinks();
+
   // 2) pathways table
   let pathwaysStarted = false;
 
@@ -174,7 +201,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (pathwaysStarted) return;
     pathwaysStarted = true;
 
-    new DataTable('#pathways_table', {
+    const pathwaysDt = new DataTable('#pathways_table', {
       serverSide: true,
       processing: true,
       autoWidth: true,
@@ -226,6 +253,33 @@ document.addEventListener("DOMContentLoaded", function () {
         moveToolbar(api);
       }
     });
+
+    // export buttons for pathways
+    const pCsv = document.getElementById('exp_csv_pathways');
+    const pXls = document.getElementById('exp_xlsx_pathways');
+    const pPdf = document.getElementById('exp_pdf_pathways');
+
+    function updatePathwaysExportLinks() {
+      const p = new URLSearchParams();
+      const order = pathwaysDt.order();
+      const searchVal = pathwaysDt.search();
+
+      p.set('species', species);
+
+      if (searchVal) p.set('search[value]', searchVal);
+      if (order && order.length) {
+        p.set('order[0][column]', order[0][0]);
+        p.set('order[0][dir]', order[0][1]);
+      }
+
+      const qs = p.toString();
+      pCsv.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/pathways/` + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+      pXls.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/pathways/` + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+      pPdf.href = `/database/mirna/${encodeURIComponent(mirnaId)}/export/pathways/` + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+    }
+
+    pathwaysDt.on('draw', updatePathwaysExportLinks);
+    updatePathwaysExportLinks();
   });
 });
 </script>

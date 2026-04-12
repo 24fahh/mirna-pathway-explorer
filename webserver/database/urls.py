@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, detailedviews
+from . import views
 from . import mirnadetailedview
 from . import pathwaydetailedview
 
@@ -21,11 +21,14 @@ urlpatterns = [
     path("mirna/<str:name>/", mirnadetailedview.MirnaDetailView.as_view(), name="mirna_detail"),
     path("mirna/<str:name>/api/targets/", mirnadetailedview.mirna_targets_api, name="mirna_targets_api"),
     path("mirna/<str:name>/api/pathways/", mirnadetailedview.mirna_significant_pathways_api, name="mirna_significant_pathways_api"),
+    path("mirna/<str:name>/export/targets/", mirnadetailedview.mirna_targets_export, name="mirna_targets_export"),
+    path("mirna/<str:name>/export/pathways/", mirnadetailedview.mirna_pathways_export, name="mirna_pathways_export"),
 
 
     #pathway detail views and APIs
     path("pathway/resolve/", pathwaydetailedview.resolve_pathway, name="resolve_pathway"),
     path("pathway/<str:pathway>/",pathwaydetailedview.PathwayDetailView.as_view(),name="pathway_detail",),
-    path("pathway/<str:pathway>/api/mirnas/",pathwaydetailedview.pathway_mirnas_api,name="pathway_mirnas_api",)
+    path("pathway/<str:pathway>/api/mirnas/",pathwaydetailedview.pathway_mirnas_api,name="pathway_mirnas_api",),
+    path("pathway/<str:pathway>/export/", pathwaydetailedview.pathway_mirnas_export, name="pathway_mirnas_export"),
 
 ]

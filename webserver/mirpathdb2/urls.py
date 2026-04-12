@@ -1,5 +1,5 @@
 from django.urls import path
-from mirpathdb2.webserver.database import mirnadetailedview 
+from database import mirnadetailedview 
 from . import views
 
 # from database import views as database_views

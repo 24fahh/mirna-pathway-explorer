@@ -5,17 +5,7 @@ from .models import mirna, pathway
 from django.db.models import Q, F, Value
 from django.db.models.functions import Greatest
 
-import csv
-from io import BytesIO, StringIO
-from django.http import HttpResponse
-from openpyxl import Workbook  # pip install openpyxl
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Table,
-    TableStyle,
-)  # pip install reportlab
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
+from .export import export_data
 
 # __________________________________________________________________________________________________________________
 # miRNA Section: 
@@ -107,7 +97,7 @@ def mirna_export(request):
     export_data_list = []
     for obj in all_data:
         export_data_list.append({
-            "mirna": obj["mirna"],
+            "mirna": obj["name"],
             "prediction_intersection": obj["prediction_intersection"],
             "prediction_union": obj["prediction_union"],
             "weak_experimental_evidence": obj["weak_calculated"],
@@ -163,7 +153,6 @@ def _parse_ordering_from_datatables_pathway(request):
     
     if dir_ in ("asc", "desc"): sort_dir = dir_
     return f"-{sort_field}" if sort_dir == "desc" else sort_field
-
 def _filtered_ordered_queryset_pathway(request):
 
     qs = pathway.objects.select_related("database").annotate(
@@ -183,6 +172,9 @@ def _filtered_ordered_queryset_pathway(request):
     ordering = _parse_ordering_from_datatables_pathway(request)
     return qs.order_by(ordering)
 
+#------------------------------------------------------------
+# Pathway API
+#------------------------------------------------------------
 def pathway_api(request):
 
 
@@ -212,7 +204,9 @@ def pathway_api(request):
         "data": data
     })
 
-
+#------------------------------------------------------------
+# Pathway export (Updated to match the MiRNA style)
+#------------------------------------------------------------
 def pathway_export(request):
     qs = _filtered_ordered_queryset_pathway(request)
     all_data = qs.values(*pathway_TABLE_COLUMNS, "weak_calculated")
@@ -233,94 +227,3 @@ def pathway_export(request):
     return export_data(request, export_data_list, headers, filename="pathway_table")
 
 
-# ________________________________________________________________________________________________________________
-# export data
-
-
-def export_data(request, data_source, headers, filename):
-    """
-    Export data to CSV, Excel, or PDF.
-    
-    Args:
-        data_source: Either a QuerySet or a list of dictionaries
-        headers: List of [field_name, display_label] pairs
-        filename: Base filename for the export
-    """
-    fmt = request.GET.get("format", "csv").lower()
-    col_names = [h[0] for h in headers]
-    col_labels = [h[1] for h in headers]
-    
-    # Handle both QuerySet and list of dicts
-    if hasattr(data_source, 'values_list'):
-        # It's a QuerySet
-        rows = list(data_source.values_list(*col_names))
-    else:
-        # It's a list of dictionaries
-        rows = []
-        for item in data_source:
-            row = [item.get(col, '') for col in col_names]
-            rows.append(row)
-    
-    if fmt == "csv":
-        sio = StringIO()
-        w = csv.writer(sio)
-        w.writerow(col_labels)
-        for r in rows:
-            w.writerow(r)
-        resp = HttpResponse(sio.getvalue(), content_type="text/csv")
-        resp["Content-Disposition"] = f'attachment; filename="{filename}.csv"'
-        return resp
-    
-    if fmt in ("xlsx", "excel"):
-        wb = Workbook()
-        ws = wb.active
-        ws.append(col_labels)
-        for r in rows:
-            ws.append(list(r))
-        bio = BytesIO()
-        wb.save(bio)
-        resp = HttpResponse(
-            bio.getvalue(),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
-        resp["Content-Disposition"] = f'attachment; filename="{filename}.xlsx"'
-        return resp
-    
-    if fmt == "pdf":
-        bio = BytesIO()
-        doc = SimpleDocTemplate(
-            bio,
-            pagesize=A4,
-            leftMargin=24,
-            rightMargin=24,
-            topMargin=24,
-            bottomMargin=24,
-        )
-        data = [col_labels] + [list(r) for r in rows]
-        tbl = Table(data, repeatRows=1)
-        tbl.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6eaf2")),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#0c1420")),
-                    ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#c8d0e0")),
-                    (
-                        "ROWBACKGROUNDS",
-                        (0, 1),
-                        (-1, -1),
-                        [colors.white, colors.HexColor("#f8f9fb")],
-                    ),
-                    ("FONTSIZE", (0, 0), (-1, -1), 9),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                    ("TOPPADDING", (0, 0), (-1, -1), 4),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-                ]
-            )
-        )
-        doc.build([tbl])
-        resp = HttpResponse(bio.getvalue(), content_type="application/pdf")
-        resp["Content-Disposition"] = f'attachment; filename="{filename}.pdf"'
-        return resp
-    
-    return HttpResponse("Unsupported format", status=400)

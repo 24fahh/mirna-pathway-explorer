@@ -8,7 +8,7 @@ from django.http import HttpResponseBadRequest
 from django.urls import reverse
 from urllib.parse import urlencode
 
-
+from .export import export_data
 # ------------------------------------------------------------
 # URL REDIRECTS (legacy support)
 # ------------------------------------------------------------
@@ -256,3 +256,85 @@ def mirna_significant_pathways_api(request, name):
         "recordsFiltered": records_filtered,
         "data": rows
     })
+
+# ------------------------------------------------------------
+#export 
+#------------------------------------------------------------
+def mirna_targets_export(request, name):
+    species = request.GET.get("species", "hsa")
+    fp = _targets_file(species, name)
+
+    try:
+        with fp.open("r", encoding="utf-8") as f:
+            payload = json.load(f)
+    except Exception:
+        raise Http404(f"could not read targets json: {fp}")
+
+    if isinstance(payload, dict):
+        payload = payload.get("data", []) if "data" in payload else []
+
+    if not isinstance(payload, list):
+        payload = []
+
+    export_data_list = []
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+
+        target = item.get("target")
+        if not target:
+            continue
+
+        export_data_list.append({
+            "target": target,
+            "evidence": ",".join(
+                k for k in [
+                    "miRTarBase_strong",
+                    "miRTarBase_all",
+                    "union",
+                    "intersection"
+                ] if item.get(k)
+            )
+        })
+
+    headers = [
+        ["target", "Target"],
+        ["evidence", "Evidence"],
+    ]
+
+    return export_data(request, export_data_list, headers, filename=f"{name}_targets")
+
+def mirna_pathways_export(request, name):
+    species = request.GET.get("species", "hsa")
+    fp = _pathways_file(species, name)
+
+    if not fp:
+        raise Http404("Pathways file not found")
+
+    payload = json.loads(fp.read_text())
+
+    export_data_list = []
+    for r in payload:
+        export_data_list.append({
+            "database": r.get("database"),
+            "pathway": r.get("pathway"),
+            #"pathway_id": r.get("reference"),
+            "evidence": r.get("evidence"),
+            "hits": r.get("hits"),
+            "expected_hits": r.get("expected-hits"),
+            "p_value": r.get("p-value"),
+            "targets": r.get("targets"),
+        })
+
+    headers = [
+        ["database", "Database"],
+        ["pathway", "Pathway"],
+        #["pathway_id", "Pathway ID"],
+        ["evidence", "Evidence"],
+        ["hits", "Hits"],
+        ["expected_hits", "Expected Hits"],
+        ["p_value", "P-Value"],
+        ["targets", "Targets"],
+    ]
+
+    return export_data(request, export_data_list, headers, filename=f"{name}_pathways")

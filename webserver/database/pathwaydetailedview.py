@@ -10,6 +10,7 @@ from django.views.generic import TemplateView
 
 from functools import lru_cache
 
+from .export import export_data
 # -------------------------------------------------------------------
 # helper functions
 # -------------------------------------------------------------------
@@ -230,3 +231,41 @@ def pathway_mirnas_api(request, pathway):
         "recordsFiltered": records_filtered,
         "data": rows
     })
+
+# -------------------------------------------------------------------
+# export    
+# -------------------------------------------------------------------
+def pathway_mirnas_export(request, pathway):
+    species = request.GET.get("species", "hsa")
+
+    base = Path(settings.FINAL_RESULTS_DIR) / "significant_mirnas" / species
+    fp = base / f"{pathway}.json"
+
+    if not fp.exists():
+        raise Http404("Pathway file not found")
+
+    payload = json.loads(fp.read_text())
+
+    export_data_list = []
+    for r in payload:
+        export_data_list.append({
+            "mirna": r.get("mirna"),
+            "database": r.get("database"),
+            "evidence": r.get("evidence"),
+            "hits": r.get("hits"),
+            "expected_hits": r.get("expected-hits"),
+            "p_value": r.get("p-value"),
+            "targets": r.get("targets"),
+        })
+
+    headers = [
+        ["mirna", "miRNA"],
+        ["database", "Database"],
+        ["evidence", "Evidence"],
+        ["hits", "Hits"],
+        ["expected_hits", "Expected Hits"],
+        ["p_value", "P-Value"],
+        ["targets", "Targets"],
+    ]
+
+    return export_data(request, export_data_list, headers, filename=f"{pathway}_mirnas")
