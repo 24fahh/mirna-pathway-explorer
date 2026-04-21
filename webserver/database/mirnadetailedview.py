@@ -20,7 +20,7 @@ def legacy_mirna_redirect(request):
     if not mirna:
         return HttpResponseBadRequest("Missing mirna parameter")
 
-    url = reverse("mirna_detail", kwargs={"name": mirna})
+    url = reverse("database:mirna_detail", kwargs={"name": mirna})
 
     if organism:
         url += "?" + urlencode({"species": organism})

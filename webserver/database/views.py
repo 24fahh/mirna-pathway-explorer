@@ -7,6 +7,7 @@ from django.db.models.functions import Greatest
 
 from .export import export_data
 
+
 # __________________________________________________________________________________________________________________
 # miRNA Section: 
 
@@ -65,17 +66,19 @@ def _filtered_ordered_queryset_mirna(request):
     ordering = _parse_ordering_from_datatables_mirna(request)
     return qs.order_by(ordering)
 
+
 def mirna_api(request):
     draw = int(request.GET.get("draw", 1))
     start = int(request.GET.get("start", 0))
     length = int(request.GET.get("length", 20))
+    
     
     qs = _filtered_ordered_queryset_mirna(request)
     records_total = mirna.objects.count()
     records_filtered = qs.count()
     
     rows = qs.values(*mirna_TABLE_COLUMNS, "weak_calculated")[start : start + length]
-    
+
     data = []
     for obj in rows:
         data.append({

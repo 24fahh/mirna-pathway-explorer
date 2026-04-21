@@ -52,73 +52,88 @@
   <script src="https://cdn.datatables.net/2.1.6/js/dataTables.min.js"></script>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', () => {
+    const pageParams = new URLSearchParams(window.location.search);
+    const species = pageParams.get('species');
 
-      const dt = new DataTable('#mirna_table', {
-        processing: true,
-        serverSide: true,
-        
-        ajax: {
-          url: "{% url 'database:mirna_api' %}",
-          type: "GET"
-        },
-        columns: [
-          {
-            data: "name",
-            render: function (data, type, row) {
-              if (type === "display") {
-              }
-                return `<a href="/database/mirna/${encodeURIComponent(row.name)}/">${data}</a>`;
-              return data;
+    const dt = new DataTable('#mirna_table', {
+      processing: true,
+      serverSide: true,
+
+      ajax: {
+        url: "{% url 'database:mirna_api' %}",
+        type: "GET",
+        data: function (d) {
+          if (species) {
+            d.species = species;
+          }
+        }
+      },
+      columns: [
+        {
+          data: "name",
+          render: function (data, type, row) {
+            const mirnaName = row.name || data;
+
+            let species = "hsa"; // default
+            if (mirnaName.startsWith("mmu-")) {
+              species = "mmu";
+            } else if (mirnaName.startsWith("hsa-")) {
+              species = "hsa";
             }
-          },
-          { data: 'prediction_intersection' },
-          { data: 'prediction_union' },
-          { data: 'weak_experimental_evidence' },
-          { data: 'strong_experimental_evidence' },
-          { data: 'any_experimental_evidence' },
-        ],
-        order:[[4, 'desc']],
-        pageLength: 20,
-        lengthMenu: [[10, 20, 50, 100], [10, 20, 50, 100]],
 
-        initComplete: function () {
-          const table = document.getElementById('mirna_table');
-          const wrapper = table.closest('.dt-container') || table.parentElement;
+            const href = `/database/mirna/${encodeURIComponent(mirnaName)}/?species=${encodeURIComponent(species)}`;
+            return `<a href="${href}">${data}</a>`;
+          }
+        },
+        { data: 'prediction_intersection' },
+        { data: 'prediction_union' },
+        { data: 'weak_experimental_evidence' },
+        { data: 'strong_experimental_evidence' },
+        { data: 'any_experimental_evidence' },
+      ],
+      order:[[4, 'desc']],
+      pageLength: 20,
+      lengthMenu: [[10, 20, 50, 100], [10, 20, 50, 100]],
 
-          const length = wrapper.querySelector('.dataTables_length') || wrapper.querySelector('.dt-length');
-          const filter = wrapper.querySelector('.dataTables_filter') || wrapper.querySelector('.dt-search');
+      initComplete: function () {
+        const table = document.getElementById('mirna_table');
+        const wrapper = table.closest('.dt-container') || table.parentElement;
 
-          if (length) document.querySelector('.dt-length').appendChild(length);
-          if (filter) document.querySelector('.dt-filter').appendChild(filter);
-        }
+        const length = wrapper.querySelector('.dataTables_length') || wrapper.querySelector('.dt-length');
+        const filter = wrapper.querySelector('.dataTables_filter') || wrapper.querySelector('.dt-search');
 
-      });
-
-      // Export buttons
-      const lCsv  = document.getElementById('exp_csv');
-      const lXls  = document.getElementById('exp_xlsx');
-      const lPdf  = document.getElementById('exp_pdf');
-
-      function updateExportLinks() {
-        const p = new URLSearchParams();
-        const order = dt.order();
-        const searchVal = dt.search();
-
-        if (searchVal) p.set('search[value]', searchVal);
-        if (order && order.length) {
-          p.set('order[0][column]', order[0][0]);
-          p.set('order[0][dir]', order[0][1]);
-        }
-
-        const qs = p.toString();
-        lCsv.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
-        lXls.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
-        lPdf.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+        if (length) document.querySelector('.dt-length').appendChild(length);
+        if (filter) document.querySelector('.dt-filter').appendChild(filter);
       }
 
-      dt.on('draw', updateExportLinks);
-      updateExportLinks();
     });
-  </script>
+
+    // Export buttons
+    const lCsv  = document.getElementById('exp_csv');
+    const lXls  = document.getElementById('exp_xlsx');
+    const lPdf  = document.getElementById('exp_pdf');
+
+    function updateExportLinks() {
+      const p = new URLSearchParams();
+      const order = dt.order();
+      const searchVal = dt.search();
+
+      if (species) p.set('species', species);
+      if (searchVal) p.set('search[value]', searchVal);
+      if (order && order.length) {
+        p.set('order[0][column]', order[0][0]);
+        p.set('order[0][dir]', order[0][1]);
+      }
+
+      const qs = p.toString();
+      lCsv.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=csv'  : '?format=csv');
+      lXls.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=xlsx' : '?format=xlsx');
+      lPdf.href = "{% url 'database:mirna_export' %}" + (qs ? '?' + qs + '&format=pdf'  : '?format=pdf');
+    }
+
+    dt.on('draw', updateExportLinks);
+    updateExportLinks();
+  });
+</script>
 {% endblock %}

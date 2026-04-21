@@ -66,10 +66,17 @@
             data: 'name',
             render: function (data, type, row) {
               if (type === 'display') {
+                const currentParams = new URLSearchParams(window.location.search);
+                const species = currentParams.get('species');
+
                 const params = new URLSearchParams({
                   database: row.database,
                   name: row.name
                 });
+
+                if (species) {
+                  params.set('species', species);
+                }
                 return `<a href="/database/pathway/resolve/?${params.toString()}">${data}</a>`;
               }
               return data;

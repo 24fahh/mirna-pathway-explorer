@@ -209,7 +209,7 @@ MIRNA_DEFAULT_CSV = (
 )  # optional default; can be overridden via CLI
 
 FINAL_RESULTS_DIR = DATA_DIR / "miRPathDB" / "final_results"
-SIGNIFICANT_MIRNAS_DIR = FINAL_RESULTS_DIR / "significant_by_mirna"
+SIGNIFICANT_MIRNAS_DIR = FINAL_RESULTS_DIR / "significant_mirna"
 TARGETS_DIR = FINAL_RESULTS_DIR / "targets"
 PVAL_DIR = FINAL_RESULTS_DIR / "p_value_matrices"
-SIGNIFICANT_PATHWAYS_DIR = FINAL_RESULTS_DIR / "significant_by_pathway"
+SIGNIFICANT_PATHWAYS_DIR = FINAL_RESULTS_DIR / "significant_pathway"

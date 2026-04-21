@@ -9,5 +9,5 @@ urlpatterns = [
     path("", views.homepage, name="homepage"),
     path("search/", views.global_search, name="global_search"),
     path("search/suggest/", views.search_suggest, name="search_suggest"),
-    path("mirna.html", mirnadetailedview.legacy_mirna_redirect, name="legacy_mirna"),
+    path("mirna.html", mirnadetailedview.legacy_mirna_redirect, name="mirna"),
 ]

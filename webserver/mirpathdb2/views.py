@@ -48,7 +48,7 @@ def global_search(request):
     if not query:
         return redirect("mirpathdb2:homepage")
 
-    # 1) miRNA (match by id OR name)
+    # 1) miRNA
     mirna_s = mirna.objects.filter(
         Q(mirna__iexact=query) |
         Q(name__iexact=query) |
@@ -58,15 +58,20 @@ def global_search(request):
     if mirna_s:
         return redirect("database:mirna_detail", name=mirna_s.mirna)
 
-    # 2) Pathway (match by name, exclude unnamed)
-    pathway_s = pathway.objects.exclude(name__isnull=True).exclude(name__exact="").filter( Q(name__iexact=query) | Q(name__icontains=query)).first()
+    # 2) Pathway
     
-    if pathway_s:
-        real_id = _pathway_real_id_from_name(pathway_s.name)
-        if real_id:
-            return redirect("database:pathway_detail", pathway_id=real_id)
+    pathway_s = (
+        pathway.objects
+        .exclude(name__isnull=True)
+        .exclude(name__exact="")
+        .filter(Q(name__iexact=query) | Q(name__icontains=query))
+        .first()
+    )
 
-        return HttpResponse("Nothing found.")
+    if pathway_s:
+        return redirect(f"{reverse('database:pathway_resolver')}?name={pathway_s.name}")
+
+    return HttpResponse("Nothing found.")   
 
 
 def search_suggest(request):
@@ -105,17 +110,19 @@ def search_suggest(request):
 
 
         # pathway suggestions (name, exclude empty)
-        pathway_qs = pathway.objects.exclude(name__isnull=True).exclude(name__exact="").filter(
-            Q(name__icontains=q)
-        )[:10]
+        pathway_qs = (
+            pathway.objects
+            .exclude(name__isnull=True)
+            .exclude(name__exact="")
+            .filter(Q(name__icontains=q))
+            .order_by("name")[:10]
+        )
+
         for p in pathway_qs:
-            real_id = _pathway_real_id_from_name(p.name)
-            if not real_id:
-                continue  # skip if we can't resolve to a real pathway ID 
             results.append({
                 "type": "Pathway",
                 "label": p.name,
-                "url": reverse("database:pathway_detail", kwargs={"pathway_id": real_id}),
+                "url": f"{reverse('database:pathway_resolver')}?name={p.name}",
             })
 
     return JsonResponse({"results": results})
