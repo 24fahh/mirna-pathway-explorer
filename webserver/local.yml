@@ -14,6 +14,7 @@ x-djangobase: &django-base
   volumes:
     - .:/app
     - ../data:/large_data
+    - ./mirpathdb2/media:/app/mirpathdb2/media
 
 services:
   django:

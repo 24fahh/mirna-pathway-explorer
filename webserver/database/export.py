@@ -15,6 +15,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.platypus import Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.pagesizes import landscape
+from xml.sax.saxutils import escape
 
 def export_data(request, data_source, headers, filename):
     """
@@ -68,7 +69,7 @@ def export_data(request, data_source, headers, filename):
     if fmt == "pdf":
         from reportlab.platypus import LongTable
 
-        def pdf_safe(value, max_len=400):
+        def pdf_safe(value, max_len=180):
             """
             Make values safe for PDF table cells.
             - convert None to empty string

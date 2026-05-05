@@ -3,6 +3,7 @@ from . import views
 from . import mirnadetailedview
 from . import pathwaydetailedview
 
+
 app_name = "database"
 
 urlpatterns = [
@@ -18,12 +19,11 @@ urlpatterns = [
     path("pathway/export/", views.pathway_export, name="pathway_export"),
 
     # miRNA detail APIs and views
-    path("mirna/<str:name>/", mirnadetailedview.MirnaDetailView.as_view(), name="mirna_detail"),
     path("mirna/<str:name>/api/targets/", mirnadetailedview.mirna_targets_api, name="mirna_targets_api"),
     path("mirna/<str:name>/api/pathways/", mirnadetailedview.mirna_significant_pathways_api, name="mirna_significant_pathways_api"),
     path("mirna/<str:name>/export/targets/", mirnadetailedview.mirna_targets_export, name="mirna_targets_export"),
     path("mirna/<str:name>/export/pathways/", mirnadetailedview.mirna_pathways_export, name="mirna_pathways_export"),
-
+    path("mirna/<str:name>/", mirnadetailedview.MirnaDetailView.as_view(), name="mirna_detail"),
 
     #pathway detail views and APIs
     path("pathway/resolve/", pathwaydetailedview.resolve_pathway, name="resolve_pathway"),
