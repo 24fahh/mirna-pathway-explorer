@@ -209,10 +209,10 @@ MIRNA_DEFAULT_CSV = (
 )  # optional default; can be overridden via CLI
 
 FINAL_RESULTS_DIR = DATA_DIR / "miRPathDB" / "final_results"
-SIGNIFICANT_MIRNAS_DIR = FINAL_RESULTS_DIR / "significant_mirna"
+SIGNIFICANT_MIRNAS_DIR = FINAL_RESULTS_DIR / "significant_mirnas"
 TARGETS_DIR = FINAL_RESULTS_DIR / "targets"
 PVAL_DIR = FINAL_RESULTS_DIR / "p_value_matrices"
-SIGNIFICANT_PATHWAYS_DIR = FINAL_RESULTS_DIR / "significant_pathway"
+SIGNIFICANT_PATHWAYS_DIR = FINAL_RESULTS_DIR / "significant_pathways"
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 500 * 1024 * 1024

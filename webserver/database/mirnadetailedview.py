@@ -14,10 +14,47 @@ from .export import export_data
 
 
 # ------------------------------------------------------------
-# URL REDIRECTS (legacy support)
+# CONSTANTS
+# ------------------------------------------------------------
+
+TARGET_HEADERS = [
+    ["target", "Target"],
+    ["evidence", "Evidence"],
+]
+
+PATHWAY_HEADERS = [
+    ["database", "Database"],
+    ["pathway", "Pathway"],
+    ["evidence", "Evidence"],
+    ["hits", "Hits"],
+    ["expected_hits", "Expected Hits"],
+    ["p_value", "P-Value"],
+    ["targets", "Targets"],
+]
+
+TARGET_ORDER_COLUMNS = {
+    "0": "target",
+    "1": "evidence",
+}
+
+PATHWAY_ORDER_COLUMNS = {
+    "0": "database",
+    "1": "pathway",
+    "2": "pathway_id",
+    "3": "evidence",
+    "4": "hits",
+    "5": "expected_hits",
+    "6": "p_value",
+    "7": "targets",
+}
+
+
+# ------------------------------------------------------------
+# URL REDIRECTS
 # ------------------------------------------------------------
 
 def legacy_mirna_redirect(request):
+    """Redirect old miRNA URLs to the new miRNA detail page."""
     mirna = request.GET.get("mirna")
     organism = request.GET.get("organism")
 
@@ -37,12 +74,14 @@ def legacy_mirna_redirect(request):
 # ------------------------------------------------------------
 
 class MirnaDetailView(TemplateView):
+    """Render the miRNA detail page."""
     template_name = "mirna_detail.html"
 
     def get_context_data(self, **kwargs):
+        """Add miRNA name and selected species to the template context."""
         ctx = super().get_context_data(**kwargs)
         ctx["mirna_name"] = kwargs.get("name")
-        ctx["species"] = self.request.GET.get("species", "hsa")
+        ctx["species"] = _get_species(self.request)
         return ctx
 
 
@@ -50,148 +89,114 @@ class MirnaDetailView(TemplateView):
 # FILE HELPERS
 # ------------------------------------------------------------
 
-def _species(request):
+def _get_species(request):
+    """Return selected species from request, defaulting to hsa."""
     return request.GET.get("species", "hsa")
 
 
 def _targets_file(species, mirna):
-    fp = Path(settings.TARGETS_DIR) / species / f"{mirna}.h5ad"
+    """Return the H5AD targets file path or raise 404 if missing."""
+    base_dir = getattr(
+        settings,
+        "TARGETS_DIR",
+        Path(settings.FINAL_RESULTS_DIR) / "targets",
+    )
+
+    fp = Path(base_dir) / species / f"{mirna}.h5ad"
+
     if not fp.exists():
         raise Http404(f"targets file not found: {fp}")
+
     return fp
 
 
 def _pathways_file(species, mirna):
-    fp = Path(settings.SIGNIFICANT_PATHWAYS_DIR) / species / f"{mirna}.h5ad"
+    """Return the H5AD significant pathways file path or None if missing."""
+    base_dir = getattr(
+        settings,
+        "SIGNIFICANT_PATHWAYS_DIR",
+        Path(settings.FINAL_RESULTS_DIR) / "significant_pathways",
+    )
+
+    fp = Path(base_dir) / species / f"{mirna}.h5ad"
+
     if not fp.exists():
         return None
+
     return fp
 
 
-def _as_dataframe(obj):
-    """Convert common h5ad-stored table formats back to a DataFrame."""
-    if obj is None:
-        return None
-
-    if isinstance(obj, pd.DataFrame):
-        return obj.copy()
-
-    if isinstance(obj, dict):
-        try:
-            return pd.DataFrame(obj)
-        except Exception:
-            return None
-
-    if isinstance(obj, (list, tuple, np.ndarray)):
-        try:
-            return pd.DataFrame(obj)
-        except Exception:
-            return None
-
-    return None
-
-
-def _read_h5ad_table(fp):
-    """
-    Read a tabular h5ad file.
-
-    Priority:
-      1. adata.uns['table'] / ['data'] / ['records'] if present
-      2. adata.obs
-      3. adata.var
-
-    Keeps the index as a searchable fallback column named `id`.
-    """
-    fp = Path(fp)
-    if not fp.exists():
-        raise FileNotFoundError(str(fp))
-
-    adata = ad.read_h5ad(str(fp), backed="r")
-    try:
-        df = None
-        for key in ("table", "data", "records"):
-            if key in adata.uns:
-                df = _as_dataframe(adata.uns[key])
-                if df is not None:
-                    break
-
-        if df is None or df.empty:
-            df = adata.obs.copy()
-
-        if df is None or df.empty:
-            df = adata.var.copy()
-    finally:
-        if getattr(adata, "file", None) is not None:
-            adata.file.close()
-
-    df = df.copy()
-    df.index = df.index.astype(str)
-
-    # Always keep index values. Many h5ad exports store target/pathway names there.
-    index_col = df.index.name or "id"
-    if index_col in df.columns:
-        index_col = "id"
-    df.insert(0, index_col, df.index)
-
-    return df
-
-
-def _clean_value(value):
+def _json_safe(value):
+    """Convert numpy/pandas/H5AD values into JSON-safe Python values."""
     if value is None:
-        return ""
+        return None
 
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
 
+    if isinstance(value, np.generic):
+        return value.item()
+
     if isinstance(value, np.ndarray):
-        return ",".join(str(_clean_value(v)) for v in value.tolist())
+        return [_json_safe(v) for v in value.tolist()]
 
     if isinstance(value, (list, tuple, set)):
-        return ",".join(str(_clean_value(v)) for v in value)
+        return [_json_safe(v) for v in value]
 
     if isinstance(value, dict):
-        return ",".join(f"{k}:{_clean_value(v)}" for k, v in value.items())
+        return {str(k): _json_safe(v) for k, v in value.items()}
 
     try:
         if pd.isna(value):
-            return ""
+            return None
     except Exception:
         pass
-
-    if hasattr(value, "item"):
-        try:
-            return value.item()
-        except Exception:
-            pass
 
     return value
 
 
-def _row_get(row, *names, default=""):
-    # exact match first
-    for name in names:
-        if name in row.index:
-            return _clean_value(row.get(name))
+def _read_h5ad_payload(fp):
+    """
+    Read H5AD data and return it as a list of dictionaries.
 
-    # then case-insensitive / dash-insensitive match
-    normalized = {
-        str(col).lower().replace("_", "-"): col
-        for col in row.index
-    }
-    for name in names:
-        key = str(name).lower().replace("_", "-")
-        if key in normalized:
-            return _clean_value(row.get(normalized[key]))
+    Preferred locations:
+    1. adata.uns["data"]
+    2. adata.uns["records"]
+    3. adata.uns["table"]
+    4. fallback: adata.obs
+    """
+    try:
+        adata = ad.read_h5ad(str(fp))
+    except Exception:
+        raise Http404(f"could not read h5ad file: {fp}")
 
-    return default
+    try:
+        payload = None
 
+        for key in ("data", "records", "table"):
+            if key in adata.uns:
+                payload = adata.uns[key]
+                break
 
-def _df_to_records(df, builder):
-    rows = []
-    for _, row in df.iterrows():
-        item = builder(row)
-        rows.append({key: _clean_value(value) for key, value in item.items()})
-    return rows
+        if payload is None:
+            payload = adata.obs.reset_index(drop=True).to_dict("records")
+
+    finally:
+        if getattr(adata, "file", None) is not None:
+            adata.file.close()
+
+    payload = _json_safe(payload)
+
+    if isinstance(payload, dict):
+        if isinstance(payload.get("data"), list):
+            payload = payload["data"]
+        else:
+            payload = pd.DataFrame(payload).to_dict("records")
+
+    if not isinstance(payload, list):
+        return []
+
+    return [row for row in payload if isinstance(row, dict)]
 
 
 # ------------------------------------------------------------
@@ -199,76 +204,171 @@ def _df_to_records(df, builder):
 # ------------------------------------------------------------
 
 def _get_datatables_paging(request):
+    """Read DataTables pagination and search values from the request."""
     draw = int(request.GET.get("draw", "1"))
     start = int(request.GET.get("start", "0"))
     length = int(request.GET.get("length", "10"))
     search_value = request.GET.get("search[value]", "").strip()
+
     return draw, start, length, search_value
 
 
+def _get_export_search_value(request):
+    """Read search value used by export buttons."""
+    return (
+        request.GET.get("search[value]")
+        or request.GET.get("search")
+        or request.GET.get("q")
+        or ""
+    ).strip()
+
+
 def _get_datatables_ordering(request, col_map, default):
+    """Read DataTables ordering and map column index to row field."""
     order_col = request.GET.get("order[0][column]", "0")
     order_dir = request.GET.get("order[0][dir]", "asc")
+
     field = col_map.get(order_col, default)
     reverse = order_dir == "desc"
+
     return field, reverse
 
 
 def _safe_sort(rows, field, reverse=False):
-    def keyfn(x):
-        v = x.get(field)
+    """Sort rows safely, supporting empty values, numbers, and strings."""
+    def keyfn(row):
+        value = row.get(field)
 
-        if v is None or v == "":
+        if value is None or value == "":
             return (1, 0, "")
 
-        if isinstance(v, (int, float)):
-            return (0, 0, float(v))
+        if isinstance(value, (int, float)):
+            return (0, 0, float(value))
 
-        if isinstance(v, str):
+        if isinstance(value, str):
             try:
-                return (0, 0, float(v))
+                return (0, 0, float(value))
             except ValueError:
-                return (0, 1, v.lower())
+                return (0, 1, value.lower())
 
-        return (0, 1, str(v).lower())
+        return (0, 1, str(value).lower())
 
     return sorted(rows, key=keyfn, reverse=reverse)
 
 
 def _filter_rows(rows, search_value):
+    """Filter rows by checking if search value appears in any column."""
     if not search_value:
         return rows
 
-    q = search_value.lower()
+    query = search_value.lower()
+
     return [
         row for row in rows
-        if any(q in str(_clean_value(v)).lower() for v in row.values())
+        if any(
+            value is not None and query in str(value).lower()
+            for value in row.values()
+        )
     ]
 
 
-def _truthy(value):
-    value = _clean_value(value)
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return value != 0
-    if isinstance(value, str):
-        return value.strip().lower() in {"1", "true", "yes", "y", "t"}
-    return bool(value)
+def _paginate_rows(rows, start, length):
+    """Apply DataTables pagination to rows."""
+    if length == -1:
+        return rows
+
+    return rows[start:start + length]
 
 
-def _targets_evidence(row):
-    evidence = _row_get(row, "evidence", "source", "sources")
-    if evidence:
-        return evidence
+def _datatable_response(draw, records_total, records_filtered, rows):
+    """Return a standard DataTables JSON response."""
+    return JsonResponse({
+        "draw": draw,
+        "recordsTotal": records_total,
+        "recordsFiltered": records_filtered,
+        "data": rows,
+    })
 
-    keys = [
+
+def _prepare_datatable_rows(request, rows, col_map, default_order):
+    """Apply filtering, ordering, and pagination for DataTables APIs."""
+    draw, start, length, search_value = _get_datatables_paging(request)
+
+    records_total = len(rows)
+
+    rows = _filter_rows(rows, search_value)
+    records_filtered = len(rows)
+
+    order_field, reverse = _get_datatables_ordering(
+        request,
+        col_map=col_map,
+        default=default_order,
+    )
+
+    rows = _safe_sort(rows, order_field, reverse=reverse)
+    rows = _paginate_rows(rows, start, length)
+
+    return draw, records_total, records_filtered, rows
+
+
+# ------------------------------------------------------------
+# ROW BUILDERS
+# ------------------------------------------------------------
+
+def _targets_evidence(item):
+    """Build evidence text for a target row."""
+    if item.get("evidence"):
+        return item.get("evidence")
+
+    evidence_keys = [
         "miRTarBase_strong",
         "miRTarBase_all",
         "union",
         "intersection",
     ]
-    return ",".join(k for k in keys if _truthy(_row_get(row, k, default=False)))
+
+    return ",".join(key for key in evidence_keys if item.get(key))
+
+
+def _build_target_rows(payload):
+    """Convert raw target payload into frontend/export target rows."""
+    rows = []
+
+    for item in payload:
+        target = item.get("target")
+
+        if not target:
+            continue
+
+        rows.append({
+            "target": target,
+            "evidence": _targets_evidence(item),
+        })
+
+    return rows
+
+
+def _build_pathway_rows(payload, include_pathway_id=True):
+    """Convert raw pathway payload into frontend/export pathway rows."""
+    rows = []
+
+    for item in payload:
+        row = {
+            "database": item.get("database"),
+            "pathway": item.get("pathway"),
+            "evidence": item.get("evidence"),
+            "hits": item.get("hits"),
+            "expected_hits": item.get("expected-hits"),
+            "p_value": item.get("p-value"),
+            "targets": item.get("targets"),
+        }
+
+        if include_pathway_id:
+            row["pathway_id"] = item.get("reference")
+
+        rows.append(row)
+
+    return rows
 
 
 # ------------------------------------------------------------
@@ -276,96 +376,48 @@ def _targets_evidence(row):
 # ------------------------------------------------------------
 
 def mirna_targets_api(request, name):
-    species = _species(request)
-    draw, start, length, search_value = _get_datatables_paging(request)
+    """Return target rows for the miRNA targets DataTable."""
+    species = _get_species(request)
     fp = _targets_file(species, name)
 
-    df = _read_h5ad_table(fp)
+    payload = _read_h5ad_payload(fp)
+    rows = _build_target_rows(payload)
 
-    rows = _df_to_records(df, lambda r: {
-        "target": _row_get(r, "target", "gene", "symbol", "name", "id"),
-        "evidence": _targets_evidence(r),
-    })
-    rows = [row for row in rows if row.get("target")]
+    draw, records_total, records_filtered, rows = _prepare_datatable_rows(
+        request=request,
+        rows=rows,
+        col_map=TARGET_ORDER_COLUMNS,
+        default_order="target",
+    )
 
-    records_total = len(rows)
-    rows = _filter_rows(rows, search_value)
-    records_filtered = len(rows)
-
-    col_map = {
-        "0": "target",
-        "1": "evidence",
-    }
-    order_field, reverse = _get_datatables_ordering(request, col_map, default="target")
-    rows = _safe_sort(rows, order_field, reverse=reverse)
-
-    if length != -1:
-        rows = rows[start:start + length]
-
-    return JsonResponse({
-        "draw": draw,
-        "recordsTotal": records_total,
-        "recordsFiltered": records_filtered,
-        "data": rows,
-    })
+    return _datatable_response(draw, records_total, records_filtered, rows)
 
 
 # ------------------------------------------------------------
-# SIGNIFICANT PATHWAYS / MIRNAS API
+# SIGNIFICANT PATHWAYS API
 # ------------------------------------------------------------
 
 def mirna_significant_pathways_api(request, name):
-    species = _species(request)
-    draw, start, length, search_value = _get_datatables_paging(request)
+    """Return pathway rows for the significant pathways DataTable."""
+    species = _get_species(request)
     fp = _pathways_file(species, name)
 
+    draw, _, _, _ = _get_datatables_paging(request)
+
     if not fp:
-        return JsonResponse({
-            "draw": draw,
-            "recordsTotal": 0,
-            "recordsFiltered": 0,
-            "data": [],
-        })
+        return _datatable_response(draw, 0, 0, [])
 
-    df = _read_h5ad_table(fp)
+    payload = _read_h5ad_payload(fp)
+    rows = _build_pathway_rows(payload, include_pathway_id=True)
 
-    rows = _df_to_records(df, lambda r: {
-        "database": _row_get(r, "database", "db", "source"),
-        "pathway": _row_get(r, "pathway", "pathway_name", "term", "term_name", "name", "id"),
-        "pathway_id": _row_get(r, "reference", "pathway_id", "pathway-id", "term_id", "id"),
-        "evidence": _row_get(r, "evidence", "source", "sources"),
-        "hits": _row_get(r, "hits", "overlap", "observed_hits"),
-        "expected_hits": _row_get(r, "expected-hits", "expected_hits", "expectedHits"),
-        "p_value": _row_get(r, "p-value", "p_value", "pvalue", "p", "padj", "adjusted_p_value"),
-        "targets": _row_get(r, "targets", "target", "genes", "gene", "target_genes"),
-    })
+    draw, records_total, records_filtered, rows = _prepare_datatable_rows(
+        request=request,
+        rows=rows,
+        col_map=PATHWAY_ORDER_COLUMNS,
+        default_order="p_value",
+    )
 
-    records_total = len(rows)
-    rows = _filter_rows(rows, search_value)
-    records_filtered = len(rows)
-
-    col_map = {
-        "0": "database",
-        "1": "pathway",
-        "2": "pathway_id",
-        "3": "evidence",
-        "4": "hits",
-        "5": "expected_hits",
-        "6": "p_value",
-        "7": "targets",
-    }
-    order_field, reverse = _get_datatables_ordering(request, col_map, default="p_value")
-    rows = _safe_sort(rows, order_field, reverse=reverse)
-
-    if length != -1:
-        rows = rows[start:start + length]
-
-    return JsonResponse({
-        "draw": draw,
-        "recordsTotal": records_total,
-        "recordsFiltered": records_filtered,
-        "data": rows,
-    })
+    return _datatable_response(draw, records_total, records_filtered, rows)
 
 
 # ------------------------------------------------------------
@@ -373,51 +425,39 @@ def mirna_significant_pathways_api(request, name):
 # ------------------------------------------------------------
 
 def mirna_targets_export(request, name):
-    species = _species(request)
+    """Export target rows, including only searched/filtered rows if search is active."""
+    species = _get_species(request)
     fp = _targets_file(species, name)
-    df = _read_h5ad_table(fp)
 
-    export_data_list = _df_to_records(df, lambda r: {
-        "target": _row_get(r, "target", "gene", "symbol", "name", "id"),
-        "evidence": _targets_evidence(r),
-    })
-    export_data_list = [row for row in export_data_list if row.get("target")]
+    payload = _read_h5ad_payload(fp)
+    rows = _build_target_rows(payload)
 
-    headers = [
-        ["target", "Target"],
-        ["evidence", "Evidence"],
-    ]
+    rows = _filter_rows(rows, _get_export_search_value(request))
 
-    return export_data(request, export_data_list, headers, filename=f"{name}_targets")
+    return export_data(
+        request,
+        rows,
+        TARGET_HEADERS,
+        filename=f"{name}_targets",
+    )
 
 
 def mirna_pathways_export(request, name):
-    species = _species(request)
+    """Export pathway rows, including only searched/filtered rows if search is active."""
+    species = _get_species(request)
     fp = _pathways_file(species, name)
 
     if not fp:
         raise Http404("Pathways file not found")
 
-    df = _read_h5ad_table(fp)
+    payload = _read_h5ad_payload(fp)
+    rows = _build_pathway_rows(payload, include_pathway_id=False)
 
-    export_data_list = _df_to_records(df, lambda r: {
-        "database": _row_get(r, "database", "db", "source"),
-        "pathway": _row_get(r, "pathway", "pathway_name", "term", "term_name", "name", "id"),
-        "evidence": _row_get(r, "evidence", "source", "sources"),
-        "hits": _row_get(r, "hits", "overlap", "observed_hits"),
-        "expected_hits": _row_get(r, "expected-hits", "expected_hits", "expectedHits"),
-        "p_value": _row_get(r, "p-value", "p_value", "pvalue", "p", "padj", "adjusted_p_value"),
-        "targets": _row_get(r, "targets", "target", "genes", "gene", "target_genes"),
-    })
+    rows = _filter_rows(rows, _get_export_search_value(request))
 
-    headers = [
-        ["database", "Database"],
-        ["pathway", "Pathway"],
-        ["evidence", "Evidence"],
-        ["hits", "Hits"],
-        ["expected_hits", "Expected Hits"],
-        ["p_value", "P-Value"],
-        ["targets", "Targets"],
-    ]
-
-    return export_data(request, export_data_list, headers, filename=f"{name}_pathways")
+    return export_data(
+        request,
+        rows,
+        PATHWAY_HEADERS,
+        filename=f"{name}_pathways",
+    )

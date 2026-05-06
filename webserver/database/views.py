@@ -83,6 +83,7 @@ def read_all_species_tables(base_dir, normalizer):
     return pd.concat(frames, ignore_index=True)
 
 
+
 def clean_value(value):
     """Convert pandas/numpy missing values into JSON-safe values."""
     if value is None:
