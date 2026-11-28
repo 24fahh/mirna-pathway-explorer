@@ -1,39 +1,62 @@
-# miRPathDB 2.0 Web Platform
+# miRNA–Pathway Explorer: Web Application
 
-This repository contains the web platform and database implementation developed for the **miRPathDB 2.0** project. The system is designed to organize, manage, and present miRNA pathway-related data through a user-friendly web interface.
+A Django web application for browsing, searching and exporting associations between microRNAs (miRNAs) and biological pathways. I built it as the web front end and database layer for a research publication on miRNA–pathway annotation.
 
-## Overview
-
-miRPathDB 2.0 is a database-driven web application created to support the exploration of microRNA-related pathway information. The platform provides structured access to biological data and helps users search, view, and analyze relevant miRNA-pathway associations.
-
-This repository includes the source code for the web application, database-related files, and supporting scripts used in the development of the miRPathDB 2.0 platform.
+> This repository contains the application source code only. It is not the official database website, and it does not ship the underlying data.
 
 ## Features
 
-- Web interface for accessing miRPathDB 2.0 data
-- Database backend for storing and managing biological information
-- Search and query functionality for miRNA/pathway-related data
-- Structured presentation of database results
-- Backend logic for handling requests and serving data
-- Codebase organized for research use and future development
+- **miRNA-centric and pathway-centric views**: look up a miRNA to see its associated pathways, or a pathway to see its miRNAs
+- **Detailed views** for individual miRNAs and pathways, built from `.h5ad` (AnnData) data files
+- **Heatmap** visualisation of miRNA–pathway associations
+- **Search and filtering** across species, miRNAs and pathways
+- **Export and downloads** of query results
+- **Background jobs** with Celery (monitored with Flower) for long-running data processing
 
-## Technologies Used
+## Tech stack
 
-Update this section based on your actual project stack:
+- **Backend:** Python, Django (based on Cookiecutter Django)
+- **Database:** PostgreSQL
+- **Task queue:** Celery + Redis, Flower for monitoring
+- **Frontend:** Django templates, HTML, CSS, JavaScript
+- **Deployment:** Docker Compose, Nginx
 
-- Frontend: HTML, CSS, JavaScript
-- Backend: Python / Django 
-- Database: MySQL / PostgreSQL /celery / flower
-- Version Control: Git
-
-## Project Structure
+## Repository structure
 
 ```text
-mirpathdb2.0/
-├── frontend/          # Frontend files and user interface
-├── backend/           # Backend application logic
-├── database/          # Database schema, queries, or setup files
-├── scripts/           # Utility or data-processing scripts
-├── static/            # Static files such as CSS, JavaScript, and images
-├── templates/         # HTML templates, if applicable
-└── README.md
+.
+├── webserver/                  # Django project
+│   ├── config/                 # Settings (local, production, test)
+│   ├── mirpathdb2/             # Core project app, templates, Celery task app
+│   ├── database/               # Models, miRNA/pathway views, export, DB-building commands
+│   ├── heatmap/                # Heatmap visualisation app
+│   ├── downloadsapp/           # Download pages
+│   ├── compose/                # Dockerfiles and start scripts (local / production)
+│   ├── local.yml               # Docker Compose for local development
+│   └── production.yml          # Docker Compose for production
+└── data analysis scripts/      # Scripts for parsing CSV / .h5ad data and recreating
+                                # the miRNA- and pathway-centric tables and figures
+```
+
+## Running locally
+
+Requirements: Docker and Docker Compose.
+
+```bash
+cd webserver
+# Create your own environment files in .envs/.local/ (.django and .postgres)
+docker compose -f local.yml build
+docker compose -f local.yml up
+```
+
+Then open http://localhost:8000.
+
+To create an admin user:
+
+```bash
+docker compose -f local.yml run --rm django python manage.py createsuperuser
+```
+
+## License
+
+See [`webserver/LICENSE`](webserver/LICENSE).
